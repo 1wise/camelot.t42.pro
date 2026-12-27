@@ -495,7 +495,7 @@ export function App() {
     elapsedSec: 0,
     engineMode: 'gemma_local',
     fromSshBridge: false,
-    engineStates: { mariane: 'pending', puck: 'pending', miniyo: 'pending', image: 'fallback' },
+    engineStates: { mariane: 'standby', puck: 'pending', miniyo: 'pending', image: 'fallback' },
     stagesLog: [],
     bookSummary: {
       handoffId: null,
@@ -1261,6 +1261,7 @@ export function App() {
       ipxeCompleted: fromSshBridge ? true : prev.ipxeCompleted,
       mode: prev.mode === 'VICTORY' || prev.mode === 'DEFEAT' ? prev.mode : 'EXPLORING',
       activeView: 'libro',
+      cwd: '/subroot',
       round42:
         fromSshBridge && !prev.round42.preliminaryCompleted
           ? advanceRound42(prev.round42, 60, { preliminaryCompleted: true })
@@ -1283,8 +1284,18 @@ export function App() {
   const handleStartLabyrinthTransition = async (opts?: {
     fromSshBridge?: boolean;
     engineOverride?: FoxGuideEngine;
+    forceAdvanceJourney?: boolean;
   }) => {
     const fromSshBridge = Boolean(opts?.fromSshBridge);
+    const forceAdvanceJourney = Boolean(opts?.forceAdvanceJourney);
+
+    // Regla v3.0-rc (W02 / W07): si el mundo ya está sellado para esta partida y no se pide nueva jornada,
+    // nunca relanzar la forja ni invocar modelos — reutilizar el mismo expediente y entrar en /subroot.
+    if (state.foxAccess.labyrinthScriptForged && state.recreatedWorld && !forceAdvanceJourney) {
+      handleEnterLabyrinthDirectly(fromSshBridge);
+      return;
+    }
+
     const engineRequested: FoxGuideEngine = opts?.engineOverride ?? state.foxCompanion.engine;
     const runId = transitionRunIdRef.current + 1;
     transitionRunIdRef.current = runId;
@@ -1305,30 +1316,197 @@ export function App() {
       open: true,
       jobId: null,
       status: 'running',
-      stage: 'Enviando libro completo y datos del equipo al servidor de forja...',
+      stage: 'Acreditando partida y comprobando si ya existe un expediente sellado...',
       progressPct: 6,
       elapsedSec: 0,
       engineMode: engineRequested,
       fromSshBridge,
       engineStates: {
-        mariane: 'pending',
+        mariane: 'standby',
         puck: 'pending',
         miniyo: 'pending',
         image: 'fallback',
       },
-      stagesLog: [{ atSec: 0, message: 'Iniciando transición Pasarela iPXE → /subroot...' }],
+      stagesLog: [{ atSec: 0, message: 'Acreditando sesión antes de iniciar la transición hacia /subroot...' }],
       bookSummary: initialSummary,
       error: null,
     });
 
     const lastEntry = state.livingBook.tomeEntries[state.livingBook.tomeEntries.length - 1];
-    const hesitationSummary = summarizePhase1Hesitations(state.phase1Hesitations);
     const currentDelirium = assessDeliriumState(state);
 
+    type ForgeResultPayload = {
+      profileId?: TrainingProfileId;
+      title?: string;
+      marianeStory?: string;
+      puckTrainingDrill?: string;
+      miniyoMutation?: string;
+      hesitationMirror?: string;
+      visualPrompt?: string;
+      recreatedWorld?: RecreatedWorldContent;
+      worldToken?: string;
+      enginesUsed?: string[];
+      tokenBudget?: TokenBudgetTelemetry;
+    };
+
+    type ForgeStatusPayload = {
+      ok?: boolean;
+      status?: 'running' | 'completed' | 'failed';
+      stage?: string;
+      progressPct?: number;
+      engineStates?: {
+        mariane?: ForgeEngineStatus;
+        puck?: ForgeEngineStatus;
+        miniyo?: ForgeEngineStatus;
+        image?: ForgeEngineStatus;
+        qwen?: ForgeEngineStatus;
+        gpt_oss?: ForgeEngineStatus;
+        gemma?: ForgeEngineStatus;
+      };
+      stagesLog?: Array<{ atSec: number; message: string }>;
+      bookSummary?: LabyrinthTransitionBookSummary;
+      error?: string;
+      result?: ForgeResultPayload;
+    };
+
+    const mergeEngineStates = (
+      prevStates: {
+        mariane: ForgeEngineStatus;
+        puck: ForgeEngineStatus;
+        miniyo: ForgeEngineStatus;
+        image: ForgeEngineStatus;
+      },
+      incoming?: ForgeStatusPayload['engineStates'],
+    ) => {
+      if (!incoming) return prevStates;
+      return {
+        mariane: incoming.mariane ?? incoming.qwen ?? prevStates.mariane,
+        puck: incoming.puck ?? incoming.gpt_oss ?? prevStates.puck,
+        miniyo: incoming.miniyo ?? incoming.gemma ?? prevStates.miniyo,
+        image: incoming.image ?? prevStates.image,
+      };
+    };
+
+    const applyCompletedForgeResult = (
+      resPayload: ForgeResultPayload,
+      incomingEngineStates?: ForgeStatusPayload['engineStates'],
+      incomingStagesLog?: Array<{ atSec: number; message: string }>,
+      reusedExisting = false,
+    ) => {
+      if (resPayload.worldToken) {
+        accreditedWorldKeyRef.current = `${state.sessionId}::${activeSquad?.teamId || ''}`;
+        setInMemoryWorldToken(resPayload.worldToken);
+      }
+      const enginesList =
+        Array.isArray(resPayload.enginesUsed) && resPayload.enginesUsed.length > 0
+          ? resPayload.enginesUsed
+          : [engineRequested];
+      const totalTokens = resPayload.tokenBudget?.totalTokens ?? 0;
+      const profileId = resPayload.profileId ?? state.trainingProfile;
+
+      const record: ReinventedSceneRecord = {
+        id: `forge_${Date.now()}`,
+        timestamp: nowHHMM(),
+        profileId,
+        title: resPayload.title || TRAINING_PROFILES[profileId].baseStoryTitle,
+        marianeStory: resPayload.marianeStory || '',
+        puckTrainingDrill: resPayload.puckTrainingDrill || '',
+        miniyoMutation: resPayload.miniyoMutation || '',
+        hesitationMirror: resPayload.hesitationMirror || '',
+        visualPrompt: resPayload.visualPrompt || '',
+        enginesUsed: enginesList,
+        totalTokens,
+      };
+
+      const combinedStanza = [
+        `[EXPEDIENTE SELLADO · ${profileId.toUpperCase()} · ${record.title}]`,
+        record.puckTrainingDrill,
+        record.miniyoMutation,
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      setState((prev) => ({
+        ...prev,
+        ipxeCompleted: true,
+        mode: prev.mode === 'VICTORY' || prev.mode === 'DEFEAT' ? prev.mode : 'EXPLORING',
+        activeView: 'libro',
+        cwd: '/subroot',
+        foxAccess: {
+          ...prev.foxAccess,
+          labyrinthScriptForged: true,
+        },
+        reinventedScene: record,
+        recreatedWorld: resPayload.recreatedWorld ?? prev.recreatedWorld,
+        reinventedScenesCount: reusedExisting ? prev.reinventedScenesCount : prev.reinventedScenesCount + 1,
+        round42: prev.round42.preliminaryCompleted
+          ? prev.round42
+          : advanceRound42(prev.round42, 60, { preliminaryCompleted: true }),
+        terminalLines: [
+          ...prev.terminalLines,
+          {
+            id: `forge_enter_${Date.now()}`,
+            type: 'mutation',
+            text: reusedExisting
+              ? `[EXPEDIENTE REUTILIZADO · /subroot · Edición #${resPayload.recreatedWorld?.editionNumber ?? prev.recreatedWorld?.editionNumber ?? 1}] Mismo mundo sellado sin volver a invocar generadores.`
+              : `[TRANSICIÓN PASARELA → /subroot · EXPEDIENTE #${resPayload.recreatedWorld?.editionNumber ?? prev.reinventedScenesCount + 1}] Forjado con ${enginesList.join(' + ')} (Mariane en espera bajo consulta).`,
+          },
+        ],
+        livingBook: reusedExisting
+          ? prev.livingBook
+          : applyLivingBookRewrite(prev.livingBook, {
+              tome: 2,
+              location: '/subroot',
+              action: `transicion_laberinto:${profileId}`,
+              rewriteEffect: `Expediente sellado al cruzar la pasarela (${enginesList.join(' + ')}).`,
+              stanza: combinedStanza,
+              deltas: { observacion: +4, autonomia: +3, tecnica: +3, verificacion: +2 },
+              dayNumber: prev.expedition.dayNumber,
+              engineLabel: enginesList.join(' + '),
+              modelId: enginesList[0],
+              tokensUsed: totalTokens,
+            }),
+        eventAuditLog: [
+          ...prev.eventAuditLog,
+          createAuditEntry(
+            'Fase II',
+            reusedExisting ? 'Mundo Unificado' : 'Puck + Miniyo.v2 (v3)',
+            reusedExisting
+              ? 'Reentrada en /subroot sobre el mismo expediente sellado (0 llamadas a forja)'
+              : `Expediente forjado al cruzar a /subroot (${enginesList.join(' + ')})`,
+            'Inicio de Fase II · El Laberinto (/subroot)',
+          ),
+        ],
+      }));
+
+      setTransitionForge((prev) => ({
+        ...prev,
+        status: 'completed',
+        progressPct: 100,
+        stage: reusedExisting
+          ? 'Expediente sellado recuperado · Entrando en /subroot...'
+          : 'Expediente sellado · Entrando en /subroot...',
+        engineStates: mergeEngineStates(prev.engineStates, incomingEngineStates),
+        stagesLog: incomingStagesLog || prev.stagesLog,
+      }));
+      playTone('portal', state.soundEnabled);
+
+      window.setTimeout(() => {
+        if (transitionRunIdRef.current === runId) {
+          setTransitionForge((prev) => ({ ...prev, open: false }));
+        }
+      }, 450);
+    };
+
     try {
+      // Acreditación obligatoria ANTES de solicitar la forja (Sección 2.4)
+      const activeToken =
+        (await ensureWorldAccredited(state.sessionId, activeSquad?.teamId)) || worldTokenRef.current;
+      if (transitionRunIdRef.current !== runId) return;
+
       const forgeHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (worldTokenRef.current) {
-        forgeHeaders.Authorization = `Bearer ${worldTokenRef.current}`;
+      if (activeToken) {
+        forgeHeaders.Authorization = `Bearer ${activeToken}`;
       }
       const startRes = await fetch('/api/labyrinth-transition/forge', {
         method: 'POST',
@@ -1341,14 +1519,14 @@ export function App() {
           cwd: '/subroot',
           dayNumber: state.expedition.dayNumber,
           rewriteCount: state.livingBook.rewriteCount,
+          advanceJourney: forceAdvanceJourney,
           lastAction: fromSshBridge
-            ? 'transición SSH 2222 desde la pasarela iPXE hacia /subroot'
+            ? 'transición SSH desde la pasarela iPXE hacia /subroot'
             : lastEntry?.action || 'transición pasarela → laberinto',
-          playerNote: fb?.teamName ? `Equipo ${fb.teamName}` : '',
+          playerNote: '',
           generateImage: false,
           foxBook: buildFoxBookRequestPayload(state),
           profileAxes: state.livingBook.profileAxes,
-          phase1Hesitations: hesitationSummary,
           deliriumState: {
             level: currentDelirium.level,
             driftScore: currentDelirium.driftScore,
@@ -1361,14 +1539,26 @@ export function App() {
 
       const startData = (await startRes.json()) as {
         ok?: boolean;
-        jobId?: string;
+        jobId?: string | null;
+        jobToken?: string | null;
+        reusedSealedWorld?: boolean;
+        attachedToExistingJob?: boolean;
+        status?: 'running' | 'completed' | 'failed';
         stage?: string;
         progressPct?: number;
+        engineStates?: ForgeStatusPayload['engineStates'];
         bookSummary?: LabyrinthTransitionBookSummary;
+        result?: ForgeResultPayload;
         error?: string;
       };
 
       if (transitionRunIdRef.current !== runId) return;
+
+      // Caso idempotente: el servidor devolvió directamente el mundo ya sellado (0 llamadas a modelos)
+      if (startRes.ok && startData?.ok && startData.reusedSealedWorld && startData.result) {
+        applyCompletedForgeResult(startData.result, startData.engineStates, undefined, true);
+        return;
+      }
 
       if (!startRes.ok || !startData?.ok || !startData.jobId) {
         setTransitionForge((prev) => ({
@@ -1382,65 +1572,17 @@ export function App() {
       }
 
       const jobId = startData.jobId;
+      const pollAuthToken = startData.jobToken || activeToken || worldTokenRef.current;
       setTransitionForge((prev) => ({
         ...prev,
         jobId,
         stage: startData.stage || prev.stage,
         progressPct: startData.progressPct ?? 10,
+        engineStates: mergeEngineStates(prev.engineStates, startData.engineStates),
         bookSummary: startData.bookSummary || prev.bookSummary,
       }));
 
-      type ForgeStatusPayload = {
-        ok?: boolean;
-        status?: 'running' | 'completed' | 'failed';
-        stage?: string;
-        progressPct?: number;
-        engineStates?: {
-          mariane?: ForgeEngineStatus;
-          puck?: ForgeEngineStatus;
-          miniyo?: ForgeEngineStatus;
-          image?: ForgeEngineStatus;
-          qwen?: ForgeEngineStatus;
-          gpt_oss?: ForgeEngineStatus;
-          gemma?: ForgeEngineStatus;
-        };
-        stagesLog?: Array<{ atSec: number; message: string }>;
-        bookSummary?: LabyrinthTransitionBookSummary;
-        error?: string;
-        result?: {
-          profileId?: TrainingProfileId;
-          title?: string;
-          marianeStory?: string;
-          puckTrainingDrill?: string;
-          miniyoMutation?: string;
-          hesitationMirror?: string;
-          visualPrompt?: string;
-          recreatedWorld?: RecreatedWorldContent;
-          worldToken?: string;
-          enginesUsed?: string[];
-          tokenBudget?: TokenBudgetTelemetry;
-        };
-      };
-
-      const mergeEngineStates = (
-        prevStates: {
-          mariane: ForgeEngineStatus;
-          puck: ForgeEngineStatus;
-          miniyo: ForgeEngineStatus;
-          image: ForgeEngineStatus;
-        },
-        incoming?: ForgeStatusPayload['engineStates'],
-      ) => {
-        if (!incoming) return prevStates;
-        return {
-          mariane: incoming.mariane ?? incoming.qwen ?? prevStates.mariane,
-          puck: incoming.puck ?? incoming.gpt_oss ?? prevStates.puck,
-          miniyo: incoming.miniyo ?? incoming.gemma ?? prevStates.miniyo,
-          image: incoming.image ?? prevStates.image,
-        };
-      };
-
-      // Polling indefinido cada 2s (sin timeout corto de proxy HTTP) hasta que termine o el usuario cancele
+      // Polling indefinido cada 2s (sin timeout corto de proxy HTTP) con credencial de titularidad
       let consecutivePollErrors = 0;
       while (transitionRunIdRef.current === runId) {
         await new Promise((resolve) => window.setTimeout(resolve, 2000));
@@ -1448,13 +1590,30 @@ export function App() {
 
         let statusData: ForgeStatusPayload | null = null;
         try {
-          const pollRes = await fetch(`/api/labyrinth-transition/status/${encodeURIComponent(jobId)}`);
+          const pollHeaders: Record<string, string> = {};
+          if (pollAuthToken) {
+            pollHeaders.Authorization = `Bearer ${pollAuthToken}`;
+          }
+          const pollRes = await fetch(
+            `/api/labyrinth-transition/status/${encodeURIComponent(jobId)}?sessionId=${encodeURIComponent(state.sessionId)}`,
+            { headers: pollHeaders },
+          );
           if (pollRes.status === 404) {
             setTransitionForge((prev) => ({
               ...prev,
               status: 'failed',
               stage: 'El servidor se reinició durante la forja.',
               error: 'El trabajo de forja expiró o el servidor se reinició. Puedes reintentar o usar Guion local.',
+            }));
+            playTone('error', state.soundEnabled);
+            return;
+          }
+          if (pollRes.status === 403) {
+            setTransitionForge((prev) => ({
+              ...prev,
+              status: 'failed',
+              stage: 'Autorización rechazada al consultar la forja.',
+              error: 'La sesión actual no está autorizada para consultar este trabajo de forja.',
             }));
             playTone('error', state.soundEnabled);
             return;
@@ -1473,7 +1632,6 @@ export function App() {
             playTone('error', state.soundEnabled);
             return;
           }
-          // Transient network blip during long Excalibur inference — keep polling calmly
           continue;
         }
 
@@ -1507,105 +1665,7 @@ export function App() {
           return;
         }
 
-        // Completed!
-        const resPayload = statusData.result;
-        if (resPayload.worldToken) {
-          accreditedWorldKeyRef.current = `${state.sessionId}::${activeSquad?.teamId || ''}`;
-          setInMemoryWorldToken(resPayload.worldToken);
-        }
-        const enginesList =
-          Array.isArray(resPayload.enginesUsed) && resPayload.enginesUsed.length > 0
-            ? resPayload.enginesUsed
-            : [engineRequested];
-        const totalTokens = resPayload.tokenBudget?.totalTokens ?? 0;
-        const profileId = resPayload.profileId ?? state.trainingProfile;
-
-        const record: ReinventedSceneRecord = {
-          id: `forge_${Date.now()}`,
-          timestamp: nowHHMM(),
-          profileId,
-          title: resPayload.title || TRAINING_PROFILES[profileId].baseStoryTitle,
-          marianeStory: resPayload.marianeStory || '',
-          puckTrainingDrill: resPayload.puckTrainingDrill || '',
-          miniyoMutation: resPayload.miniyoMutation || '',
-          hesitationMirror: resPayload.hesitationMirror || '',
-          visualPrompt: resPayload.visualPrompt || '',
-          enginesUsed: enginesList,
-          totalTokens,
-        };
-
-        const combinedStanza = [
-          `[GUION FORJADO · ${profileId.toUpperCase()} · ${record.title}]`,
-          record.marianeStory,
-          record.puckTrainingDrill,
-          record.miniyoMutation,
-        ]
-          .filter(Boolean)
-          .join(' ');
-
-        setState((prev) => ({
-          ...prev,
-          ipxeCompleted: true,
-          mode: prev.mode === 'VICTORY' || prev.mode === 'DEFEAT' ? prev.mode : 'EXPLORING',
-          activeView: 'libro',
-          foxAccess: {
-            ...prev.foxAccess,
-            labyrinthScriptForged: true,
-          },
-          reinventedScene: record,
-          recreatedWorld: resPayload.recreatedWorld ?? prev.recreatedWorld,
-          reinventedScenesCount: prev.reinventedScenesCount + 1,
-          round42: prev.round42.preliminaryCompleted
-            ? prev.round42
-            : advanceRound42(prev.round42, 60, { preliminaryCompleted: true }),
-          terminalLines: [
-            ...prev.terminalLines,
-            {
-              id: `forge_enter_${Date.now()}`,
-              type: 'mutation',
-              text: `[TRANSICIÓN PASARELA → /subroot · GUION AUTÉNTICO #${resPayload.recreatedWorld?.editionNumber ?? prev.reinventedScenesCount + 1}] Forjado con ${enginesList.join(' + ')} a partir del paquete t42-fox-handoff-v2${fb?.teamName ? ` (equipo ${fb.teamName})` : ''}.`,
-            },
-          ],
-          livingBook: applyLivingBookRewrite(prev.livingBook, {
-            tome: 2,
-            location: '/subroot',
-            action: `transicion_laberinto:${profileId}`,
-            rewriteEffect: `Guion nuevo y auténtico forjado al cruzar la pasarela (${enginesList.join(' + ')}).`,
-            stanza: combinedStanza,
-            deltas: { observacion: +4, autonomia: +3, tecnica: +3, verificacion: +2 },
-            dayNumber: prev.expedition.dayNumber,
-            engineLabel: enginesList.join(' + '),
-            modelId: enginesList[0],
-            tokensUsed: totalTokens,
-          }),
-          eventAuditLog: [
-            ...prev.eventAuditLog,
-            createAuditEntry(
-              'Fase II',
-              'Tríada Excalibur',
-              `Guion adaptado forjado al cruzar a /subroot (${enginesList.join(' + ')})`,
-              fb?.bookTitle
-                ? `Libro «${fb.bookTitle}»${fb.teamName ? ` · equipo ${fb.teamName}` : ''} integrado`
-                : 'Inicio de Fase II · El Laberinto',
-            ),
-          ],
-        }));
-
-        setTransitionForge((prev) => ({
-          ...prev,
-          status: 'completed',
-          progressPct: 100,
-          stage: 'Guion auténtico listo · Entrando en /subroot...',
-          engineStates: mergeEngineStates(prev.engineStates, statusData?.engineStates),
-          stagesLog: statusData?.stagesLog || prev.stagesLog,
-        }));
-        playTone('portal', state.soundEnabled);
-
-        window.setTimeout(() => {
-          if (transitionRunIdRef.current === runId) {
-            setTransitionForge((prev) => ({ ...prev, open: false }));
-          }
-        }, 550);
+        applyCompletedForgeResult(statusData.result, statusData.engineStates, statusData.stagesLog, false);
         return;
       }
     } catch {
@@ -2084,7 +2144,9 @@ export function App() {
     let nextProfileId: TrainingProfileId = state.trainingProfile;
 
     try {
-      // Paso 1: 3 motores reinventan texto + entrenamiento + prompt visual (payload liviano)
+      const activeToken =
+        (await ensureWorldAccredited(state.sessionId, activeSquad?.teamId)) || worldTokenRef.current;
+      // Paso 1: Puck (:17005) y Miniyo.v2 (:17003) forjan nueva jornada; Mariane (:17001) en espera bajo consulta
       const result = await postJsonSafe<ReinventResponse>(
         '/api/reinvent-scene-v3',
         {
@@ -2095,12 +2157,12 @@ export function App() {
           cwd: state.cwd,
           dayNumber: state.expedition.dayNumber,
           rewriteCount: state.livingBook.rewriteCount,
+          advanceJourney: true,
           lastAction: lastEntry?.action || `exploración en ${state.cwd}`,
           playerNote: playerNote?.trim() || '',
           generateImage: false,
           foxBook: buildFoxBookRequestPayload(state),
           profileAxes: state.livingBook.profileAxes,
-          phase1Hesitations: hesitationSummary,
           deliriumState: {
             level: currentDelirium.level,
             driftScore: currentDelirium.driftScore,
@@ -2109,7 +2171,7 @@ export function App() {
             deviations: currentDelirium.deviations,
           },
         },
-        worldTokenRef.current ? { Authorization: `Bearer ${worldTokenRef.current}` } : undefined,
+        activeToken ? { Authorization: `Bearer ${activeToken}` } : undefined,
       );
 
       const data = result.data;
@@ -3226,10 +3288,18 @@ export function App() {
             onValidatePasarela={handleValidatePasarela}
             onUnlockRecipeFromEmulator={handleUnlockRecipeFromEmulator}
             onConnectSshToSubroot={() => {
-              void handleStartLabyrinthTransition({ fromSshBridge: true });
+              if (state.foxAccess.labyrinthScriptForged && state.recreatedWorld) {
+                handleEnterLabyrinthDirectly(true);
+              } else {
+                void handleStartLabyrinthTransition({ fromSshBridge: true });
+              }
             }}
             onEnterNoviceWeb={() => {
-              void handleStartLabyrinthTransition({ fromSshBridge: false });
+              if (state.foxAccess.labyrinthScriptForged && state.recreatedWorld) {
+                handleEnterLabyrinthDirectly(false);
+              } else {
+                void handleStartLabyrinthTransition({ fromSshBridge: false });
+              }
             }}
             activeSquad={activeSquad}
             worldToken={worldToken}

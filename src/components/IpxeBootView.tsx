@@ -363,7 +363,7 @@ export function IpxeBootView({
               ? 'Edición 1 · Excalibur Web (SSH simulado)'
               : editionMode === 'camelot_ws'
                 ? 'Edición 2 · Camelot Bare-Metal (WebSocket SSH · 2 VMs KVM)'
-                : 'Edición 3 · Full Bare-Metal (Solo SSH nativo · sin proxy web)'}
+                : 'Edición 3 · SSH nativo (pendiente de validación real)'}
           </p>
           <h1 className="mt-1.5 font-editorial text-3xl font-semibold text-[#E8E6E1]">
             {pasarelaData.caseHeading}
@@ -426,7 +426,7 @@ export function IpxeBootView({
               }`}
             >
               <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
-              Full Bare-Metal · Solo SSH
+              SSH nativo (pendiente)
             </button>
           </div>
 

@@ -94,6 +94,8 @@ export interface RecreatedWorldLike {
     challengePrompt?: string;
     selfInclusionQuestion?: string;
   };
+  /** Documento de consulta formativa del cuarteto Top144 (nunca cuenta como prueba probatoria adicional). */
+  top144QuartetSummary?: string;
 }
 
 const VALID_BRANCHES = new Set<SubrootBranchId>(['data', 'sys', 'monitor', 'risk_analysis']);
@@ -602,7 +604,7 @@ export function buildSealedSubrootManifest(params: {
     ].join('\n'),
   });
 
-  // 9. Archivo extra forjado por Puck/Mariane/Miniyo.v2 en la jornada actual
+  // 9. Archivo extra forjado por Puck/Miniyo.v2 en la jornada actual
   if (world?.laberinto?.extraFileContent) {
     const safeExtraName = sanitizeSafeFileName(world.laberinto.extraFileName, 'escena_recreada.txt');
     addTextFile({
@@ -611,6 +613,22 @@ export function buildSealedSubrootManifest(params: {
       evidenceId: `ESCENA_ED${editionNumber}`,
       originId: `orig_escena_${expedienteId}_j${journeyRevision}`,
       content: world.laberinto.extraFileContent,
+    });
+  }
+
+  // 10. Cuarteto formativo Top144: documento de consulta claramente separado (NO es prueba acreditable)
+  if (world?.top144QuartetSummary && world.top144QuartetSummary.trim()) {
+    addTextFile({
+      relativePath: 'cuarteto_formativo_top144.txt',
+      visible: true,
+      evidenceId: undefined,
+      originId: undefined,
+      content: [
+        `DOCUMENTO DE CONSULTA FORMATIVA · CUARTETO TOP-144 · EDICIÓN #${editionNumber}`,
+        'AVISO: Este archivo es material pedagógico abstracto de referencia; NO constituye una prueba adicional del caso.',
+        '────────────────────────────────────────────────────────',
+        world.top144QuartetSummary.trim(),
+      ].join('\n'),
     });
   }
 

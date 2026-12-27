@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 
-export type ForgeEngineStatus = 'pending' | 'running' | 'done' | 'fallback';
+export type ForgeEngineStatus = 'pending' | 'standby' | 'running' | 'done' | 'fallback';
 
 export interface LabyrinthTransitionBookSummary {
   handoffId?: string | null;
@@ -79,19 +79,19 @@ export function LabyrinthTransitionOverlay({
     {
       key: 'puck' as const,
       name: 'Puck · GPT-OSS 20B (:17005)',
-      role: 'Autor y guía formador · pasarela, expediente, pruebas y prompt visual',
+      role: 'Autor y guía formador · expediente, pruebas y cuarteto Top144',
       st: engineStates.puck,
     },
     {
       key: 'miniyo' as const,
       name: 'Miniyo.v2 · DeepSeek R1 7B (:17003)',
-      role: 'Control del laberinto, cortafuegos narrativo y reacciones miméticas',
+      role: 'Coherencia ambiental de /subroot y reacciones miméticas',
       st: engineStates.miniyo,
     },
     {
       key: 'mariane' as const,
       name: 'Mariane · Gemma 3 12B (:17001)',
-      role: 'Data mining, triaje, cotejo y resolución contigo (bajo consulta)',
+      role: 'Data mining, triaje y cotejo contigo · en espera hasta consulta expresa',
       st: engineStates.mariane,
     },
   ];
@@ -105,6 +105,11 @@ export function LabyrinthTransitionOverlay({
         </span>
       );
     }
+    if (st === 'standby') {
+      return (
+        <span className="font-terminal text-[11px] text-[#8ecae6]">En espera (bajo consulta)</span>
+      );
+    }
     if (st === 'running') {
       return (
         <span className="inline-flex items-center gap-1 font-terminal text-[11px] text-[#e1be7a]">
@@ -115,7 +120,7 @@ export function LabyrinthTransitionOverlay({
     }
     if (st === 'fallback') {
       return (
-        <span className="font-terminal text-[11px] text-[#939DA7]">Respaldo coherente</span>
+        <span className="font-terminal text-[11px] text-[#939DA7]">Respaldo local</span>
       );
     }
     return <span className="font-terminal text-[11px] text-[#7c8475]">En espera</span>;
@@ -133,7 +138,7 @@ export function LabyrinthTransitionOverlay({
         <div className="flex items-center justify-between gap-3 border-b border-[#343c30] bg-[#182017] px-5 py-3.5">
           <div className="flex items-center gap-2 font-terminal text-xs text-[#e1be7a]">
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Transición Pasarela iPXE → /subroot · Protocolo t42-fox-handoff-v2</span>
+            <span>Transición Pasarela iPXE → /subroot · Contrato T42 v3</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 font-terminal text-xs text-[#c6c8b6] tabular-nums">
@@ -163,13 +168,13 @@ export function LabyrinthTransitionOverlay({
               {status === 'failed'
                 ? 'No se pudo completar la forja con este motor'
                 : status === 'completed'
-                  ? 'Guion auténtico listo · Abriendo /subroot'
-                  : 'Forjando un guion nuevo y auténtico para tu equipo'}
+                  ? 'Expediente sellado · Abriendo /subroot'
+                  : 'Puck forjando el expediente único para esta jornada'}
             </h2>
             <p className="text-xs leading-relaxed text-[#c6c8b6]">
               {status === 'failed'
-                ? 'Puedes reintentar con los 3 motores locales de Excalibur o generar ahora mismo el guion adaptado en modo Guion local sin perder tu libro ni tu progreso.'
-                : 'Al cruzar desde la pasarela al laberinto, el servidor lee el libro completo transmitido, tu equipo y el perfil de entrenamiento. Esta transición usa trabajo asíncrono para tomarse el tiempo que necesiten los modelos locales sin cortes de proxy.'}
+                ? 'Puedes reintentar con Puck (:17005) y Miniyo.v2 (:17003) o sellar ahora mismo el expediente en modo Guion local sin perder tu progreso.'
+                : 'El servidor prepara una entrada ficticia mínima del perfil y la jornada para Puck (autor) y Miniyo.v2 (laberinto), manteniendo a Mariane en espera bajo consulta. Si el mundo ya está sellado, se reutiliza sin volver a invocar motores.'}
             </p>
           </div>
 
@@ -245,7 +250,7 @@ export function LabyrinthTransitionOverlay({
             <div className="flex items-center justify-between gap-2 text-[11px] font-terminal text-[#9aa8a0]">
               <span className="inline-flex items-center gap-1.5 text-[#f3eddc]">
                 <Cpu className="h-3.5 w-3.5 text-[#e1be7a]" aria-hidden="true" />
-                Motor activo: {engineMode === 'gemma_local' ? 'Tríada local Excalibur' : engineMode === 'guion_local' ? 'Guion local determinista' : 'API configurada'}
+                Motor activo: {engineMode === 'gemma_local' ? 'Puck (:17005) + Miniyo.v2 (:17003) · Mariane en espera' : engineMode === 'guion_local' ? 'Guion local determinista' : 'API configurada'}
               </span>
               <span>Sin límite de proxy 504</span>
             </div>
@@ -296,7 +301,7 @@ export function LabyrinthTransitionOverlay({
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e1be7a]/60 bg-[#232116] px-3.5 py-1.5 text-xs font-medium text-[#e1be7a] transition-colors hover:bg-[#2d291b]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Reintentar 3 motores
+                    Reintentar Puck + Miniyo.v2
                   </button>
                   <button
                     type="button"

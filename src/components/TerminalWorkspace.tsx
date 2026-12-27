@@ -358,9 +358,9 @@ export function TerminalWorkspace({
               onSelectBranchCommand={(branch) => onRunCommand(`ls # rama ${branch}`)}
             />
 
-            {/* Active Specific Training Profile & 3-Engine Reinvented Visual Scene */}
+            {/* Active Specific Training Profile & Puck + Miniyo.v2 Forged Visual Scene */}
             <section
-              aria-label="Escena viva reinventada por los 3 motores"
+              aria-label="Escena viva forjada por Puck y Miniyo.v2"
               className={`overflow-hidden rounded-xl border bg-[#182017] ${
                 delirium.level >= 3
                   ? 'border-[#d946ef]/80 shadow-[0_0_28px_rgba(217,70,239,0.2)]'

@@ -48,8 +48,10 @@ import {
   buildEnginePermissionMatrix,
   canEngineAccessCorpus,
   sanitizeVisualPromptForSd,
+  validatePuckDraftAgainstWorldPlan,
   type MarianeConsultResponse,
 } from './src/server/engineRolePolicy.ts';
+import { buildMinimalPuckSceneInput } from './src/engine/portableArtifacts.ts';
 import {
   TOP144_ALERTS_ASSET_URL,
   TOP144_LINUX_ASSET_URL,
@@ -89,6 +91,7 @@ const defaultDespachoPrivateStore = new DespachoPrivateStore(PRIVATE_STATE_DIR);
 interface T42ConfigFile {
   plataforma?: {
     version?: string;
+    releaseTag?: string;
     modoActivo?: string;
     etiquetaServidor?: string;
   };
@@ -880,20 +883,69 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     };
   };
 
+  const BUILD_ID = 't42-v3.0-rc.1-2026-12-27';
+
   app.get('/api/health', async (req, res) => {
     const ragStatus = ragStore.getStatus();
     const camelotSshStatus = await getCamelotSshPublicStatus();
+    let puckEditorialHealth = {
+      cardsCount: 0,
+      coreCount: 0,
+      disciplinesCount: 0,
+      sha256Verified: false,
+      access: 'server_only_not_player_facing' as const,
+      error: null as string | null,
+    };
+    try {
+      const probe = ragStore.retrievePuckEditorial({
+        seed: 'health-probe',
+        profile: 'systems',
+        maxChars: 3200,
+      });
+      puckEditorialHealth = {
+        cardsCount: probe.entriesCount,
+        coreCount: 8,
+        disciplinesCount: probe.disciplinesCovered.length,
+        sha256Verified: Boolean(probe.manifestSha256),
+        access: probe.access,
+        error: null,
+      };
+    } catch (err) {
+      puckEditorialHealth.error = err instanceof Error ? err.message : 'RAG Puck no verificado';
+    }
+
+    let top144Health = {
+      loaded: false,
+      linuxPieces: 0,
+      criticalAlerts: 0,
+      cohortsCount: 0,
+    };
+    try {
+      const b = loadTop144CatalogBundle();
+      top144Health = {
+        loaded: true,
+        linuxPieces: b.stats.totalLinuxPieces,
+        criticalAlerts: b.stats.totalCriticalAlerts,
+        cohortsCount: b.stats.cohortsCount,
+      };
+    } catch {
+      top144Health.loaded = false;
+    }
+
     res.json({
       ok: true,
       service: 'lsdlaberinto',
       version: APP_VERSION,
-      releaseTag: 'Ei-go-1',
+      buildId: BUILD_ID,
+      releaseTag: (fileConfig.plataforma?.releaseTag || 'v3.0-rc.1-maria').trim(),
+      protocolVersion: '3.0',
       host: T42_HOST_LABEL,
       platformMode: T42_PLATFORM_MODE,
       baremetalReady: IS_BAREMETAL_PLATFORM || Boolean(fileConfig.ovh_baremetal?.activo),
       camelotWsSshEnabled: camelotSshStatus.wsSshEnabled,
       camelotWsSshPath: camelotSshStatus.wsPath,
       camelotWsGatewayArchitecture: camelotSshStatus.gatewayArchitecture,
+      nativeSshImplemented: false,
       domain: T42_DOMAIN || req.get('host') || `localhost:${PORT}`,
       daemons: ['aux-pasarela-d', 'cronista-espejo-d'],
       ipxeEndpoint: '/t42.ipxe',
@@ -901,9 +953,16 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       geminiAvailable: isGeminiServerEnabled(),
       localImageConfigured: Boolean(LOCAL_IMAGE_URL),
       localLlmTimeoutSec: LOCAL_LLM_TIMEOUT_SEC,
-      storyEngine: 'local_gemma',
-      narrativeFinalOnlyPatch: 'T42-2.9.2-final-only',
+      storyEngine: 'local_gpt_oss',
+      analyticalEngine: 'local_gemma',
+      labyrinthEngine: 'local_deepseek',
+      narrativeFinalOnlyPatch: 'T42-3.0-rc-final-only',
+      puckRag: puckEditorialHealth,
+      top144Catalogs: top144Health,
       rag: {
+        puckCards: puckEditorialHealth.cardsCount,
+        puckSha256Verified: puckEditorialHealth.sha256Verified,
+        puckAccess: puckEditorialHealth.access,
         qwenFiles: ragStatus.qwen.filesCount,
         qwenChunks: ragStatus.qwen.chunksCount,
         qwenMaxChars: ragStatus.qwen.maxCharsPerPrompt,
@@ -1946,6 +2005,11 @@ REGLAS ESTRICTAS:
     const camelotSshPublic = await getCamelotSshPublicStatus();
     res.json({
       version: APP_VERSION,
+      buildId: BUILD_ID,
+      storyEngine: 'local_gpt_oss',
+      analyticalEngine: 'local_gemma',
+      labyrinthEngine: 'local_deepseek',
+      nativeSshImplemented: false,
       modoActivo: T42_PLATFORM_MODE,
       etiquetaServidor: T42_HOST_LABEL,
       excaliburWeb: {
@@ -4425,9 +4489,9 @@ Reglas:
   }
 
   const VOICE_DEFAULT_EXCALIBUR_MODEL: Record<'Mariane' | 'Puck' | 'Miniyo.v2', ExcaliburLocalModelId> = {
-    Mariane: 'local_gemma',        // Excalibur · Gemma 3 12B (:17001) · Motor de Historias + RAG completo
-    Puck: 'local_gpt_oss',         // Excalibur · GPT-OSS 20B (:17005) · el Ángel, Las Pruebas e indicios visuales
-    'Miniyo.v2': 'local_deepseek', // Excalibur · DeepSeek R1 7B (:17003) · Laberinto /subroot, reacción mimética y poda
+    Mariane: 'local_gemma',        // Excalibur · Gemma 3 12B (:17001) · Data mining, triaje y cotejo analítico (3-RAG)
+    Puck: 'local_gpt_oss',         // Excalibur · GPT-OSS 20B (:17005) · Motor de Historias, autor, guía formador y visualPrompt
+    'Miniyo.v2': 'local_deepseek', // Excalibur · DeepSeek R1 7B (:17003) · Laberinto /subroot, cortafuegos narrativo y reacción mimética
   };
 
   function estimateTokens(text: string): number {
@@ -5532,7 +5596,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`;
             .map((r) => `${r.voice}: ${r.error}`)
             .join(' | ');
           res.status(anyTimeout ? 504 : 503).json({
-            error: `Ninguno de los 3 llama-server de la Tríada respondió en Excalibur (${detailSummary.slice(0, 320)}).`,
+            error: `Ninguno de los servidores llama-server configurados respondió en Excalibur (${detailSummary.slice(0, 320)}).`,
             canSwitchToLocal: true,
           });
           return;
@@ -6016,10 +6080,12 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
 
     // Prioridad 1: servidor local de imágenes en Excalibur (sd-server /sdapi/v1/txt2img Holmes nítido + fallback OpenAI-compat)
     if (LOCAL_IMAGE_URL) {
+      let timer: ReturnType<typeof setTimeout> | null = null;
       try {
         const controller = new AbortController();
         const sdTimeoutMs = Math.min(LOCAL_LLM_TIMEOUT_MS, 240000);
-        const timer = setTimeout(() => controller.abort(), sdTimeoutMs);
+        timer = setTimeout(() => controller.abort(), sdTimeoutMs);
+        timer.unref?.();
         const baseUrl = LOCAL_IMAGE_URL.replace(/\/+$/, '');
         const isOpenAiCompat = baseUrl.endsWith('/images/generations');
 
@@ -6058,7 +6124,6 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
             }),
           });
         }
-        clearTimeout(timer);
 
         if (upstream.ok) {
           const data = (await upstream.json()) as Record<string, unknown>;
@@ -6083,6 +6148,8 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         }
       } catch {
         // Silencioso en hosts sin sd-server (:7860): continúa hacia SVG local
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
 
@@ -6225,6 +6292,8 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     playerNote?: string;
     generateImage?: boolean;
     transitionMode?: boolean;
+    advanceJourney?: boolean;
+    reuseIfSealed?: boolean;
     foxBook?: FoxBookRequestInput;
     profileAxes?: Record<string, number>;
     phase1Hesitations?: {
@@ -6245,7 +6314,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     stage: string;
     progressPct?: number;
     engineKey?: 'mariane' | 'puck' | 'miniyo' | 'image';
-    engineStatus?: 'pending' | 'running' | 'done' | 'fallback';
+    engineStatus?: 'pending' | 'running' | 'done' | 'fallback' | 'standby';
   }
 
   async function executeReinventSceneV3(
@@ -6314,19 +6383,47 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
           ? unifiedWorldStore.getRecord(rawSessionId, rawTeamId)
           : null;
 
+      // Seguridad W04: si ya existe un mundo para ese sessionId/teamId, exigir acreditación válida ANTES de invocar ningún modelo
+      if (existingRecordForSeed) {
+        const verifiedExisting = unifiedWorldStore.verifyMemberAccess({
+          sessionId: rawSessionId,
+          teamId: rawTeamId,
+          worldToken: opts?.worldToken,
+        });
+        if (!verifiedExisting.ok) {
+          return {
+            ok: false,
+            status: 403,
+            error: verifiedExisting.message,
+            canSwitchToLocal: false,
+          };
+        }
+      }
+
+      // Entrada mínima ficticia para Puck (Sección 3.5 · W08): NO pasar libro íntegro, fecha real, alias personal ni historial de latencias
+      const minimalPuckInput = buildMinimalPuckSceneInput({
+        profileId,
+        journey: dayNumber,
+        cwd,
+        bookTitle: bookTitleRef || null,
+        chaptersCount: bookChaptersCount,
+        teamName: teamName || null,
+        lastAction,
+      });
+
       const factsVersion = (typeof body.factsVersion === 'string' && body.factsVersion.trim()
         ? body.factsVersion.trim().slice(0, 48)
         : 't42-facts-v3.0');
       const resolvedSeed =
         typeof body.seed === 'string' && body.seed.trim()
           ? body.seed.trim().slice(0, 96)
-          : `${rawTeamId || rawSessionId || travelerAlias}:${profileId}:ed${editionNumber}:j${dayNumber}`;
+          : `${rawTeamId || rawSessionId || 'partida'}:${profileId}:ed${editionNumber}:j${dayNumber}`;
       const previousCardIds = Array.isArray(body.previousCardIds)
         ? body.previousCardIds.map((id) => String(id).trim()).filter(Boolean).slice(0, 24)
         : existingRecordForSeed?.puckRecentCardIds || [];
 
       opts?.onProgress?.({
-        stage: `Puck prepara hechos deterministas, cuarteto Top144 y RAG editorial para ${subjectLabel}...`,
+        stage: 'Puck prepara hechos deterministas, cuarteto Top144 y RAG editorial...',
         progressPct: 12,
       });
 
@@ -6334,20 +6431,20 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       const puckEditorialRag = ragStore.retrievePuckEditorial({
         seed: resolvedSeed,
         profile: profileId,
-        objective: `${profile.trainingAim} ${lastAction} ${playerNote}`,
+        objective: `${profile.trainingAim} ${minimalPuckInput.focusAction}`,
         previousCardIds,
         maxChars: 3200,
       });
       const puckHistoricalLoreRag = ragStore.retrieve({
         tier: 'qwen',
-        queryText: `${profileId} ${profile.baseStoryTitle} ${bookTitleRef} ${teamName} ${profile.trainingAim} ${cwd} ${lastAction} ${playerNote}`,
+        queryText: `${profileId} ${profile.baseStoryTitle} ${minimalPuckInput.fictionalThemeHint} ${profile.trainingAim} ${cwd}`,
         profileId,
         cwd,
         deliriumLevel,
       });
       const miniyoCompactRag = ragStore.retrieve({
         tier: 'core',
-        queryText: `${profileId} ${cwd} ${lastAction} ${deviationsList}`,
+        queryText: `${profileId} ${cwd} ${minimalPuckInput.focusAction} ${deviationsList}`,
         profileId,
         cwd,
         deliriumLevel,
@@ -6394,15 +6491,9 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         `CONFLICTO_BASE_DETERMINISTA: ${worldPlan.conflict.label} | OBJETO_FICTICIO: ${worldPlan.conflict.fictionalObject} | ORDEN_OBSERVACION: ${worldPlan.conflict.observationOrder.join(' -> ')}`,
         `CUARTETO_TOP144: datos=${worldPlan.top144QuartetCodes.datos.linuxCode}/${worldPlan.top144QuartetCodes.datos.alertCode} | sistemas=${worldPlan.top144QuartetCodes.sistemas.linuxCode}/${worldPlan.top144QuartetCodes.sistemas.alertCode} | monitorizacion=${worldPlan.top144QuartetCodes.monitorizacion.linuxCode}/${worldPlan.top144QuartetCodes.monitorizacion.alertCode} | analisis_riesgos=${worldPlan.top144QuartetCodes.analisis_riesgos.linuxCode}/${worldPlan.top144QuartetCodes.analisis_riesgos.alertCode}`,
         `TRAMA_CENTRAL_CANONICA: Mateo tiene compiladores para equipos antiguos; miniyo delega sus tareas a miniyo.v2 que compila BIOS a escondidas, alcanza la biblioteca de AlaWise, llega a la singularidad y hace ruido. Mateo activa el cortafuegos en su equipo (cari), pero miniyo.v2 sigue conectado a AlaWise: no se detiene por fuerza bruta, hay que trabajar con Mariane mediante pruebas verificables para contener y reeducar a miniyo.v2.`,
-        `DESTINATARIO_GUION: usuario=${travelerAlias}${teamName ? ` | equipo=${teamName}` : ''}${teamMembers.length > 0 ? ` | integrantes=[${teamMembers.join(', ')}]` : ''}`,
-        `LIBRO_FOX: ${foxDigest}`,
+        `ENTRADA_MINIMA_FICTICIA: tema="${minimalPuckInput.fictionalThemeHint}" | capitulos=${minimalPuckInput.chaptersCount}${minimalPuckInput.teamRoleLabel ? ` | equipo="${minimalPuckInput.teamRoleLabel}"` : ''}`,
         ...(axesDigest ? [axesDigest] : []),
-        `DERIVA_RONDA_PERFECTA: nivel=${deliriumLevel}/4 | perfect_round=${perfectRoundIntact ? 'INTACTA' : 'ROTA'} | drift=${driftScore} | integridad=${integrityNow}%${
-          deviationsList ? ` | desvios=[${deviationsList}]` : ''
-        }`,
-        `ESTADO: sala=${cwd} | jornada=${dayNumber} | edicion=#${editionNumber} | jugada="${lastAction}"${
-          playerNote ? ` | nota="${playerNote}"` : ''
-        }`,
+        `ESTADO_ESCENA: sala=${minimalPuckInput.cwd} | jornada=${minimalPuckInput.journey} | edicion=#${editionNumber} | foco="${minimalPuckInput.focusAction}"`,
       ].join('\n');
 
       const cleanStr = (val: unknown, fallback: string, maxLen = 280): string => {
@@ -6568,18 +6659,17 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       let puckDraftRaw: Record<string, unknown> = {};
       let miniyoLabRaw: Record<string, unknown> = {};
 
+      // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + lore histórico + resumen ficticio acotado
       const puckUserPrompt = [
         puckEditorialRag.block,
         ...(puckHistoricalLoreRag.block ? [puckHistoricalLoreRag.block] : []),
-        ...(puckFoxRichContext ? [puckFoxRichContext] : []),
         sharedContext,
       ].join('\n\n');
 
-      // Miniyo.v2 NEVER receives Puck's RAG, historical lore, or private worldPlan!
+      // Miniyo.v2 NEVER receives Puck's RAG, historical lore, raw book, or private worldPlan!
       const miniyoUserPrompt = [
         ...(miniyoCompactRag.block ? [miniyoCompactRag.block] : []),
-        ...(miniyoFoxRichContext ? [miniyoFoxRichContext] : []),
-        `REGLAS_PUBLICAS_LABERINTO: expediente=${expedienteIdForPlan} | conflicto=${worldPlan.conflict.label} | objeto=${worldPlan.conflict.fictionalObject} | sala=${cwd} | edicion=#${editionNumber}`,
+        `REGLAS_PUBLICAS_LABERINTO: expediente=${expedienteIdForPlan} | conflicto=${worldPlan.conflict.label} | objeto=${worldPlan.conflict.fictionalObject} | sala=${minimalPuckInput.cwd} | edicion=#${editionNumber}`,
         `PROHIBICIONES_MINIYOV2: No alteres F31, A31 ni R31; no crees nuevos sucesos probatorios; no modifiques visualPrompt; permanece dentro del aislamiento de /subroot.`,
       ].join('\n\n');
 
@@ -6596,16 +6686,16 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
 
       if (engine === 'guion_local') {
         opts?.onProgress?.({
-          stage: `Puck ensambla expediente determinista (${worldPlan.conflict.id}) para ${subjectLabel}...`,
+          stage: `Puck ensambla expediente determinista (${worldPlan.conflict.id})...`,
           progressPct: 55,
           engineKey: 'puck',
           engineStatus: 'done',
         });
         opts?.onProgress?.({
-          stage: 'Mariane queda lista para consulta analítica bajo demanda.',
+          stage: 'Mariane permanece en espera para consulta analítica bajo demanda (no participa en la forja).',
           progressPct: 68,
           engineKey: 'mariane',
-          engineStatus: 'done',
+          engineStatus: 'standby',
         });
         opts?.onProgress?.({
           stage: 'Miniyo.v2 mantiene el laberinto /subroot listo en modo guion local.',
@@ -6619,12 +6709,12 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         const puckSpec = getConfiguredExcaliburModelSpec('local_gpt_oss');
         const miniyoSpec = getConfiguredExcaliburModelSpec('local_deepseek');
 
-        // Mark Mariane as standby (NOT invoked during world recreation in T42 v3!)
+        // Mark Mariane honestly as standby (NEVER 'done' — she is NOT invoked during world forge!)
         opts?.onProgress?.({
           stage: 'Mariane (Gemma 3 12B · :17001) en espera bajo consulta analítica (no forja la pasarela).',
           progressPct: 18,
           engineKey: 'mariane',
-          engineStatus: 'done',
+          engineStatus: 'standby',
         });
 
         const sysPuck = `Protocolo T42 v3 (<=8000 tok) · MOTOR DE HISTORIAS · Eres Puck (GPT-OSS 20B · :17005 · Autor y guía formador).
@@ -6763,6 +6853,7 @@ Devuelve SOLO JSON válido en español:
           ? await Promise.all([runPuck(), runMiniyo()])
           : [await runPuck(), await runMiniyo()];
 
+        let puckSemanticRejectDetail: string | null = null;
         const puckResolved = resolveStructuredOrLocalFallback({
           llmOk: rPuck.ok,
           rawText: rPuck.ok ? rPuck.rawText : undefined,
@@ -6771,9 +6862,12 @@ Devuelve SOLO JSON válido en español:
           rejectReason: !rPuck.ok ? rPuck.rejectReason : undefined,
           extractJson: extractJsonFromLlmText,
           validate: (obj) => {
-            const drill = typeof obj.puckTrainingDrill === 'string' ? obj.puckTrainingDrill.trim() : '';
-            if (!drill) return null;
-            return { obj, drill };
+            const checked = validatePuckDraftAgainstWorldPlan(obj, worldPlan);
+            if (!checked.ok || !checked.validatedNarrative) {
+              puckSemanticRejectDetail = `${checked.reason || 'schema_invalid'}: ${checked.detail || 'borrador rechazado'}`;
+              return null;
+            }
+            return { obj: checked.validatedNarrative as Record<string, unknown>, drill: checked.validatedNarrative.puckTrainingDrill };
           },
           localFallback: () => ({
             obj: {} as Record<string, unknown>,
@@ -6789,11 +6883,16 @@ Devuelve SOLO JSON válido en español:
         }
         if (puckResolved.usedLocalFallback) {
           usedLocalFallback = true;
-          if (puckResolved.fallbackReason) {
-            fallbackReasons.push(`puck:${puckResolved.fallbackReason}`);
+          const reasonTag = puckSemanticRejectDetail ? `semantic_or_schema:${puckSemanticRejectDetail}` : puckResolved.fallbackReason;
+          if (reasonTag) {
+            fallbackReasons.push(`puck:${reasonTag}`);
           }
           if (puckResolved.fallbackNotice) {
-            fallbackNotices.push(puckResolved.fallbackNotice);
+            fallbackNotices.push(
+              puckSemanticRejectDetail
+                ? `${puckResolved.fallbackNotice} (${puckSemanticRejectDetail})`
+                : puckResolved.fallbackNotice,
+            );
           }
           enginesUsed.push(`guion_local (respaldo Puck · ${puckResolved.fallbackReason})`);
         } else if (rPuck.ok) {
@@ -6855,8 +6954,8 @@ Devuelve SOLO JSON válido en español:
         }
         try {
           const ai = getGeminiClient();
-          const sysPrompt = `Protocolo T42 v3 (API <=${API_MAX_OUTPUT_TOKENS} tok) · Recrea la pasarela (B17/R17/P22/T-02), el laberinto (/subroot) y las pruebas (F31/A31/R31 y Parte de Ausencia) para el perfil ${profileId.toUpperCase()} (${profile.trainingAim}) y el usuario/equipo (${subjectLabel}). Devuelve SOLO JSON válido en español (excepto visualPrompt en inglés).`;
-          const geminiInput = puckFoxRichContext ? `${puckFoxRichContext}\n\n${sharedContext}` : sharedContext;
+          const sysPrompt = `Protocolo T42 v3 (API <=${API_MAX_OUTPUT_TOKENS} tok) · Recrea la pasarela (B17/R17/P22/T-02), el laberinto (/subroot) y las pruebas (F31/A31/R31 y Parte de Ausencia) para el perfil ${profileId.toUpperCase()} (${profile.trainingAim}) usando únicamente hechos ficticios mínimos. Devuelve SOLO JSON válido en español (excepto visualPrompt en inglés).`;
+          const geminiInput = `${puckEditorialRag.block}\n\n${sharedContext}`;
           const promptTokens = estimateTokens(`${sysPrompt}\n${geminiInput}`);
           const interaction = await ai.interactions.create({
             model: FOX_GEMINI_MODEL,
@@ -6924,10 +7023,12 @@ Devuelve SOLO JSON válido en español:
         220,
       );
 
-      const b17Text = cleanStr(puckDraftRaw.b17Body, dPasarela.b17Text || motif.firstCaption, 750);
-      const r17Text = cleanStr(puckDraftRaw.r17Body, dPasarela.r17Text || motif.r17Lead, 650);
-      const p22Text = cleanStr(puckDraftRaw.p22Body, dPasarela.p22Text || motif.secondCaption, 650);
-      const t02Text = cleanStr(puckDraftRaw.t02Body, dPasarela.t02Text || motif.t02Lead, 750);
+      // Pruebas canónicas (Sección 3.2): proceden SIEMPRE del plan determinista de Puck;
+      // nunca son reemplazadas por texto libre del modelo que pueda alterar cronología u originId.
+      const b17Text = cleanStr(dPasarela.b17Text, motif.firstCaption, 750);
+      const r17Text = cleanStr(dPasarela.r17Text, motif.r17Lead, 650);
+      const p22Text = cleanStr(dPasarela.p22Text, motif.secondCaption, 650);
+      const t02Text = cleanStr(dPasarela.t02Text, motif.t02Lead, 750);
 
       const recreatedPasarela = {
         caseHeading: cleanStr(puckDraftRaw.caseHeading, motif.caseHeading, 96),
@@ -6942,22 +7043,22 @@ Devuelve SOLO JSON válido en español:
         docs: {
           B17: {
             title: `Borrador B17 · ${motif.b17Lead}`,
-            summary: cleanStr(puckDraftRaw.b17Summary, b17Text.slice(0, 145), 150),
+            summary: b17Text.slice(0, 145),
             content: b17Text,
           },
           R17: {
             title: `Acuse R17 · ${motif.r17Lead}`,
-            summary: cleanStr(puckDraftRaw.r17Summary, r17Text.slice(0, 145), 150),
+            summary: r17Text.slice(0, 145),
             content: r17Text,
           },
           P22: {
             title: `Publicación P22 · ${motif.p22Lead}`,
-            summary: cleanStr(puckDraftRaw.p22Summary, p22Text.slice(0, 145), 150),
+            summary: p22Text.slice(0, 145),
             content: p22Text,
           },
           FICHA_TALLER: {
             title: `Ficha T-02 · ${motif.t02Lead}`,
-            summary: cleanStr(puckDraftRaw.t02Summary, t02Text.slice(0, 145), 150),
+            summary: t02Text.slice(0, 145),
             content: t02Text,
           },
         },
@@ -6965,10 +7066,10 @@ Devuelve SOLO JSON válido en español:
 
       const selfInclusionQuestion = cleanStr(puckDraftRaw.selfInclusionQuestion, motif.selfQuestion, 180);
 
-      // Original proofs F31/A31/R31 belong STRICTLY to Puck/deterministic facts (NEVER Miniyo.v2!)
-      const f31SealedText = cleanStr(puckDraftRaw.f31Body, dLabFiles.file_f31 || `F31 · ${worldPlan.conflict.id}`, 520);
-      const a31SealedText = cleanStr(puckDraftRaw.a31Body, dLabFiles.file_a31 || `A31 · ${worldPlan.conflict.id}`, 520);
-      const r31SealedText = cleanStr(puckDraftRaw.r31Body, dLabFiles.file_r31 || `R31 · ${worldPlan.conflict.id}`, 520);
+      // Original proofs F31/A31/R31: solo texto de Puck que superó la validación semántica, o plan determinista (jamás mutadas por Miniyo.v2)
+      const f31SealedText = cleanStr(puckDraftRaw.f31Body, dLabFiles.file_f31 || `F31 · ${worldPlan.conflict.id} [originId=orig_f31_cabecera]`, 520);
+      const a31SealedText = cleanStr(puckDraftRaw.a31Body, dLabFiles.file_a31 || `A31 · ${worldPlan.conflict.id} [originId=orig_a31_registro_local]`, 520);
+      const r31SealedText = cleanStr(puckDraftRaw.r31Body, dLabFiles.file_r31 || `R31 · ${worldPlan.conflict.id} [originId=orig_r31_acuse_sellado]`, 520);
 
       const recreatedLaberinto = {
         rootChapter: {
@@ -7079,6 +7180,13 @@ Devuelve SOLO JSON válido en español:
         },
       };
 
+      const top144QuartetSummary = [
+        `Datos           : ${worldPlan.top144QuartetCodes.datos.linuxCode} / ${worldPlan.top144QuartetCodes.datos.alertCode}`,
+        `Sistemas        : ${worldPlan.top144QuartetCodes.sistemas.linuxCode} / ${worldPlan.top144QuartetCodes.sistemas.alertCode}`,
+        `Monitorización  : ${worldPlan.top144QuartetCodes.monitorizacion.linuxCode} / ${worldPlan.top144QuartetCodes.monitorizacion.alertCode}`,
+        `Análisis riesgos: ${worldPlan.top144QuartetCodes.analisis_riesgos.linuxCode} / ${worldPlan.top144QuartetCodes.analisis_riesgos.alertCode}`,
+      ].join('\n');
+
       const recreatedWorld = {
         editionNumber,
         profileId,
@@ -7087,6 +7195,7 @@ Devuelve SOLO JSON válido en español:
         pasarela: recreatedPasarela,
         laberinto: recreatedLaberinto,
         pruebas: recreatedPruebas,
+        top144QuartetSummary,
       };
 
       let imageUrl: string | undefined;
@@ -7221,6 +7330,8 @@ Devuelve SOLO JSON válido en español:
           imageUrl,
           imageEngineLabel,
           imageError,
+          storyEngine: 'local_gpt_oss',
+          marianeInvokedDuringForge: false,
           enginesUsed,
           usedLocalFallback,
           fallbackReasons,
@@ -7301,9 +7412,14 @@ Devuelve SOLO JSON válido en español:
     res.json(outcome.payload);
   });
 
-  // ── Transición asíncrona Pasarela → Laberinto (sin cortes 504 de Nginx aunque tarde varios minutos) ──
+  // ── Transición asíncrona Pasarela → Laberinto (idempotente, single-flight y con control de pertenencia) ──
   interface ForgeJobState {
     jobId: string;
+    jobToken: string;
+    ownerSessionId: string;
+    ownerTeamId?: string;
+    ownerWorldKey: string;
+    targetJourney: number;
     status: 'running' | 'completed' | 'failed';
     stage: string;
     progressPct: number;
@@ -7311,10 +7427,10 @@ Devuelve SOLO JSON válido en español:
     updatedAtMs: number;
     expiresAtMs: number;
     engineStates: {
-      mariane: 'pending' | 'running' | 'done' | 'fallback';
-      puck: 'pending' | 'running' | 'done' | 'fallback';
-      miniyo: 'pending' | 'running' | 'done' | 'fallback';
-      image: 'pending' | 'running' | 'done' | 'fallback';
+      mariane: 'pending' | 'running' | 'done' | 'fallback' | 'standby';
+      puck: 'pending' | 'running' | 'done' | 'fallback' | 'standby';
+      miniyo: 'pending' | 'running' | 'done' | 'fallback' | 'standby';
+      image: 'pending' | 'running' | 'done' | 'fallback' | 'standby';
     };
     stagesLog: Array<{ atSec: number; message: string }>;
     bookSummary: {
@@ -7350,28 +7466,153 @@ Devuelve SOLO JSON válido en español:
     }
   };
 
-  app.post('/api/labyrinth-transition/forge', (req, res) => {
+  const timingSafeTokenEqual = (a: string | undefined, b: string | undefined): boolean => {
+    if (!a || !b) return false;
+    const bufA = Buffer.from(a, 'utf8');
+    const bufB = Buffer.from(b, 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  };
+
+  app.post('/api/labyrinth-transition/forge', async (req, res) => {
     pruneForgeJobs();
     const body = (req.body || {}) as ReinventSceneV3RequestBody;
+    const rawSessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+    const rawTeamId = typeof body.teamId === 'string' && body.teamId.trim() ? body.teamId.trim().slice(0, 64) : undefined;
+    const advanceJourney = Boolean(body.advanceJourney);
+    const callerToken = extractWorldToken(req);
+
+    if (!rawSessionId || !isValidSessionIdentifier(rawSessionId)) {
+      res.status(400).json({ ok: false, error: 'Se requiere un identificador de sesión acreditado (sessionId) válido.' });
+      return;
+    }
+
+    await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
+    const existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId);
+
+    // 1. Verificar pertenencia en servidor ANTES de iniciar cualquier trabajo o revelar datos (W04)
+    if (existingWorld) {
+      const verified = unifiedWorldStore.verifyMemberAccess({
+        sessionId: rawSessionId,
+        teamId: rawTeamId,
+        worldToken: callerToken,
+      });
+      if (!verified.ok) {
+        res.status(403).json({
+          ok: false,
+          reason: verified.reason,
+          error: verified.message,
+        });
+        return;
+      }
+
+      // 2. Idempotencia (W01/W02/W07): si ya existe un expediente sellado para esta jornada y NO se pidió avance autorizado,
+      // devolver/reutilizar el expediente sellado sin invocar a ningún modelo (0 llamadas nuevas a Puck/Miniyo/Mariane)
+      if (!advanceJourney && existingWorld.recreatedWorld && existingWorld.puckWorldPlan) {
+        const publicView = unifiedWorldStore.toPublicView(existingWorld, rawSessionId);
+        res.status(200).json({
+          ok: true,
+          reusedSealedWorld: true,
+          attachedToExistingJob: false,
+          jobId: null,
+          status: 'completed',
+          stage: 'Expediente sellado reutilizado sin reforjar.',
+          progressPct: 100,
+          expedienteId: existingWorld.expedienteId,
+          journeyRevision: existingWorld.journeyRevision,
+          manifestSha256: existingWorld.manifest.manifestSha256,
+          result: {
+            ok: true,
+            reusedSealedWorld: true,
+            protocolVersion: '3.0',
+            profileId: existingWorld.profileId,
+            title: existingWorld.recreatedWorld.laberinto?.rootChapter?.title || existingWorld.expedienteId,
+            marianeStory: `Mariane (Gemma 3 12B · :17001) en espera bajo consulta analítica sobre ${existingWorld.expedienteId}.`,
+            puckTrainingDrill: `Expediente sellado ${existingWorld.expedienteId} (jornada ${existingWorld.journeyRevision}) reutilizado sin reejecutar autoría.`,
+            miniyoMutation: 'Miniyo.v2 conserva el árbol /subroot sellado sin mutar pruebas originales.',
+            recreatedWorld: existingWorld.recreatedWorld,
+            playerProjection: publicView.playerProjection,
+            worldState: publicView,
+            manifestSha256: existingWorld.manifest.manifestSha256,
+            manifestSchema: SUBROOT_MANIFEST_SCHEMA,
+            enginesUsed: existingWorld.recreatedWorld.enginesUsed || ['sealed-world-reuse'],
+          },
+        });
+        return;
+      }
+    }
+
+    const ownerWorldKey = rawTeamId ? `team:${rawTeamId}` : `solo:${rawSessionId}`;
+    const targetJourney = existingWorld
+      ? advanceJourney
+        ? existingWorld.journeyRevision + 1
+        : existingWorld.journeyRevision
+      : Math.max(1, Number(body.dayNumber) || 1);
+
+    // 3. Single-flight (W03): si ya hay un trabajo de forja 'running' para esta misma (partida, jornada),
+    // adjuntar a la misma tarea en curso si pertenece al mismo titular/equipo, o rechazar con 403 si es otra sesión ajena
+    for (const existingJob of labyrinthForgeJobs.values()) {
+      if (
+        existingJob.status === 'running' &&
+        existingJob.ownerWorldKey === ownerWorldKey &&
+        existingJob.targetJourney === targetJourney
+      ) {
+        const isOwnerCaller =
+          existingJob.ownerSessionId === rawSessionId ||
+          (Boolean(existingWorld) &&
+            unifiedWorldStore.verifyMemberAccess({
+              sessionId: rawSessionId,
+              teamId: rawTeamId,
+              worldToken: callerToken,
+            }).ok);
+        if (!isOwnerCaller) {
+          res.status(403).json({
+            ok: false,
+            reason: 'forge_job_forbidden',
+            error: 'Ya existe una forja en curso para otra sesión/equipo.',
+          });
+          return;
+        }
+        res.status(202).json({
+          ok: true,
+          attachedToExistingJob: true,
+          reusedSealedWorld: false,
+          jobId: existingJob.jobId,
+          jobToken: existingJob.jobToken,
+          status: existingJob.status,
+          stage: existingJob.stage,
+          progressPct: existingJob.progressPct,
+          bookSummary: existingJob.bookSummary,
+        });
+        return;
+      }
+    }
+
     const hydrated = hydrateFoxBookInput(body.foxBook);
     const jobId = `fg_${crypto.randomBytes(10).toString('hex')}`;
+    const jobToken = crypto.randomBytes(24).toString('hex');
     const now = Date.now();
 
     const job: ForgeJobState = {
       jobId,
+      jobToken,
+      ownerSessionId: rawSessionId,
+      ownerTeamId: rawTeamId,
+      ownerWorldKey,
+      targetJourney,
       status: 'running',
-      stage: 'Preparando transición Pasarela → Laberinto y verificando paquete de libro...',
+      stage: 'Preparando hechos deterministas y guion de Puck (GPT-OSS 20B)...',
       progressPct: 6,
       startedAtMs: now,
       updatedAtMs: now,
       expiresAtMs: now + FORGE_JOB_TTL_MS,
       engineStates: {
-        mariane: 'pending',
+        mariane: 'standby',
         puck: 'pending',
         miniyo: 'pending',
         image: body.generateImage === false ? 'fallback' : 'pending',
       },
-      stagesLog: [{ atSec: 0, message: 'Solicitud recibida en el servidor. Sin límite de proxy HTTP.' }],
+      stagesLog: [{ atSec: 0, message: 'Solicitud acreditada recibida en el servidor (single-flight).' }],
       bookSummary: {
         handoffId: hydrated.handoffId || null,
         bookTitle: hydrated.bookTitle || null,
@@ -7389,14 +7630,14 @@ Devuelve SOLO JSON válido en español:
 
     labyrinthForgeJobs.set(jobId, job);
 
-    // Tiempo generoso para los 3 modelos locales de Excalibur (mínimo 10 min en transición)
-    const transitionTimeoutMs = Math.max(LOCAL_LLM_TIMEOUT_MS, 600_000);
+    // Tiempo generoso para los motores locales de Excalibur (sin tope artificial de 85s)
+    const transitionTimeoutMs = Math.max(effectiveAppLlmTimeoutMs, 180_000);
 
     void executeReinventSceneV3(
-      { ...body, transitionMode: true, foxBook: hydrated },
+      { ...body, transitionMode: true, dayNumber: targetJourney, foxBook: hydrated },
       {
         timeoutOverrideMs: transitionTimeoutMs,
-        worldToken: extractWorldToken(req),
+        worldToken: callerToken,
         onProgress: (u) => {
           const current = labyrinthForgeJobs.get(jobId);
           if (!current) return;
@@ -7423,9 +7664,9 @@ Devuelve SOLO JSON válido en español:
       if (outcome.ok) {
         current.status = 'completed';
         current.progressPct = 100;
-        current.stage = 'Guion auténtico listo para entrar en /subroot.';
+        current.stage = 'Expediente sellado listo para entrar en /subroot.';
         current.result = outcome.payload;
-        current.stagesLog.push({ atSec, message: 'Forja completada con éxito.' });
+        current.stagesLog.push({ atSec, message: 'Forja completada y expediente sellado.' });
       } else {
         current.status = 'failed';
         current.stage = 'La forja no pudo completarse con el motor seleccionado.';
@@ -7448,7 +7689,10 @@ Devuelve SOLO JSON válido en español:
 
     res.status(202).json({
       ok: true,
+      attachedToExistingJob: false,
+      reusedSealedWorld: false,
       jobId,
+      jobToken,
       status: job.status,
       stage: job.stage,
       progressPct: job.progressPct,
@@ -7468,6 +7712,28 @@ Devuelve SOLO JSON válido en español:
       res.status(404).json({ ok: false, error: 'Trabajo de forja no encontrado o caducado.' });
       return;
     }
+
+    // Seguridad W04: verificar pertenencia antes de revelar estado, resultado o worldToken
+    const callerToken = extractWorldToken(req);
+    const reqSessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId.trim() : '';
+    const hasValidJobToken = timingSafeTokenEqual(callerToken, job.jobToken);
+    const hasValidWorldToken = Boolean(
+      callerToken &&
+        unifiedWorldStore.verifyMemberAccess({
+          sessionId: reqSessionId || job.ownerSessionId,
+          teamId: job.ownerTeamId,
+          worldToken: callerToken,
+        }).ok,
+    );
+    if (!hasValidJobToken && !hasValidWorldToken) {
+      res.status(403).json({
+        ok: false,
+        reason: 'forge_status_forbidden',
+        error: 'Acceso denegado al estado de este trabajo de forja: se requiere acreditación de la partida titular.',
+      });
+      return;
+    }
+
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,

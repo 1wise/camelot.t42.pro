@@ -127,6 +127,11 @@ export function CamelotWsTerminal({
   const [commandInput, setCommandInput] = useState<string>('');
   const [connectedSlotLabel, setConnectedSlotLabel] = useState<string | null>(null);
   const [manifestBadge, setManifestBadge] = useState<string | null>(null);
+  const sealedWorldBadge =
+    manifestBadge ||
+    (recreatedWorld
+      ? `Edición #${recreatedWorld.editionNumber} · j.${journeyRevision ?? 1} · mismo expediente web`
+      : null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const activeSlotIdRef = useRef<string | null>(null);
@@ -513,8 +518,9 @@ export function CamelotWsTerminal({
               Terminal PTY aislada por partida en Camelot
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[#939DA7]">
-              Servicio independiente del motor narrativo: autorización obligatoria de un solo uso vinculada a tu
-              partida, verificación estricta de clave de anfitrión SSH, credenciales efímeras y limpieza al cerrar.
+              Servicio independiente del motor narrativo: reutiliza el mismo mundo sellado sin re-forjar, aterriza en{' '}
+              <code className="text-[#E5A93C]">/subroot</code>, usa pase efímero HMAC de un solo uso y limpia la VM al
+              cerrar. El modo SSH nativo permanece pendiente de validación real.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -737,8 +743,8 @@ export function CamelotWsTerminal({
           >
             {statusMessage}
           </span>
-          {manifestBadge && (
-            <span className="ml-2 text-[#C8CFD6]">· /subroot: {manifestBadge}</span>
+          {sealedWorldBadge && (
+            <span className="ml-2 text-[#C8CFD6]">· /subroot: {sealedWorldBadge}</span>
           )}
         </div>
 

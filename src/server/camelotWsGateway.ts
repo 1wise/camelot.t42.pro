@@ -674,6 +674,7 @@ export function attachHardenedCamelotWsGateway(
                 state: 'connected',
                 vmId: claims.vmId,
                 slotId: slot.slotId,
+                initialCwdContract: '/subroot',
                 ...(claims.expedienteId ? { expedienteId: claims.expedienteId } : {}),
                 ...(claims.journeyRevision ? { journeyRevision: claims.journeyRevision } : {}),
                 ...(activated.materializedManifestSha256 || claims.manifestSha256
@@ -685,7 +686,7 @@ export function attachHardenedCamelotWsGateway(
                       receiptVerified: true,
                     }
                   : {}),
-                message: `PTY aislada abierta (${claims.vmId} · usuario ${slot.user}${
+                message: `PTY aislada abierta en /subroot (${claims.vmId} · usuario ${slot.user}${
                   claims.expedienteId ? ` · ${claims.expedienteId} rev.${claims.journeyRevision ?? 1}` : ''
                 }).`,
               });

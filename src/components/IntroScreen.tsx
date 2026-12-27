@@ -1456,9 +1456,9 @@ export function IntroScreen({
               done: foxAccess.verified,
             },
             {
-              num: 'Tomo II · Tríada Excalibur',
-              title: 'Mariane (Gemma 3 12B) · Miniyo.v2 (DeepSeek R1 7B) · Puck (GPT-OSS)',
-              desc: 'Mariane en Gemma guía la crónica lúcida con sus RAGs; Miniyo.v2 (DeepSeek) y Puck reciben selecciones del Core RAG.',
+              num: 'Tomo II · El Laberinto (/subroot)',
+              title: 'Puck (GPT-OSS 20B) · Miniyo.v2 (DeepSeek R1 7B) · Mariane (Gemma 3 12B)',
+              desc: 'Puck autor forja el expediente y las pruebas con su RAG editorial; Miniyo.v2 controla el laberinto /subroot; Mariane permanece en espera para cotejo bajo consulta.',
               done: state.parteAusencia.verified || state.guardias.exitedSubroot,
             },
             {

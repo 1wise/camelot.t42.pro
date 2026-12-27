@@ -51,9 +51,9 @@ interface FoxGuidePanelProps {
 }
 
 const ENGINE_OPTIONS: Array<{ id: FoxGuideEngine; label: string; hint: string }> = [
-  { id: 'gemma_local', label: 'Excalibur 8K', hint: 'Tríada activa Excalibur (:17001 Gemma · :17003 DeepSeek · :17005 GPT-OSS · ≤8000 tok)' },
-  { id: 'gemini_api', label: 'Gemini API', hint: 'Proxy seguro en servidor · Protocolo v2' },
-  { id: 'guion_local', label: 'Guion local', hint: 'Sin conexión · Protocolo v2' },
+  { id: 'gemma_local', label: 'Excalibur 8K', hint: 'Puck autor (:17005) · Miniyo.v2 laberinto (:17003) · Mariane consulta (:17001 · ≤8000 tok)' },
+  { id: 'gemini_api', label: 'Gemini API', hint: 'Proxy seguro en servidor · Protocolo v3' },
+  { id: 'guion_local', label: 'Guion local', hint: 'Sin conexión · Protocolo v3' },
 ];
 
 const LOCAL_MODEL_OPTIONS: Array<{ id: LocalLlmModelId; label: string }> = [
@@ -492,10 +492,10 @@ export function FoxGuidePanel({
                   type="button"
                   disabled={isReinventingScene || isGeneratingImage || isLoading}
                   onClick={() => onReinventScene(context, guidanceInput, true)}
-                  title="Orquesta los 3 motores para recrear la pasarela (B17/R17/P22/T-02), el laberinto (/subroot) y las pruebas (F31/A31/R31 y Cuaderno)"
+                  title="Puck (:17005) y Miniyo.v2 (:17003) forjan una nueva jornada del expediente (/subroot y pruebas); Mariane permanece en espera bajo consulta"
                   className="rounded-md bg-[#e1be7a] px-2.5 py-1 font-terminal text-[11px] font-semibold text-[#141914] transition-colors hover:bg-[#edd096] disabled:opacity-45"
                 >
-                  {isReinventingScene ? 'Recreando...' : '✦ Recrear todo (3 motores)'}
+                  {isReinventingScene ? 'Forjando...' : '✦ Nueva jornada (Puck + Miniyo.v2)'}
                 </button>
               )}
               {onRegenerateSceneImage && (

@@ -725,3 +725,180 @@ export interface MarianeConsultResponse {
   usedLocalFallback: boolean;
   fallbackReason?: string;
 }
+
+export interface PuckDraftValidationResult {
+  ok: boolean;
+  reason?: 'schema_invalid' | 'semantic_contradiction' | 'privacy_leak';
+  detail?: string;
+  validatedNarrative?: {
+    title: string;
+    puckTrainingDrill: string;
+    caseHeading?: string;
+    notices?: string[];
+    firstLookCaption?: string;
+    secondLookCaption?: string;
+    secondLookChangeNote?: string;
+    challengeTitle?: string;
+    challengePrompt?: string;
+    selfInclusionQuestion?: string;
+    f31Body?: string;
+    a31Body?: string;
+    r31Body?: string;
+    visualPrompt?: string;
+  };
+}
+
+const PUCK_SEMANTIC_FORBIDDEN_PATTERNS: Array<{ re: RegExp; reason: 'semantic_contradiction' | 'privacy_leak'; detail: string }> = [
+  {
+    re: /(?:pausa|latencia|vacilaci[oó]n|demora)[^.\n]{0,60}(?:culp|enga[nñ]|mient|diagn[oó]stic|confies)/i,
+    reason: 'semantic_contradiction',
+    detail: 'Prohibido inferir culpa, engaño o diagnóstico a partir de pausas o tiempos de respuesta.',
+  },
+  {
+    re: /P22[^.\n]{0,50}(?:antes\s+que|previo\s+a|precede\s+a)[^.\n]{0,30}(?:B17|R17)/i,
+    reason: 'semantic_contradiction',
+    detail: 'Contradicción cronológica: P22 no puede preceder a B17/R17.',
+  },
+  {
+    re: /R17[^.\n]{0,50}(?:despu[eé]s\s+de|posterior\s+a)[^.\n]{0,30}P22/i,
+    reason: 'semantic_contradiction',
+    detail: 'Contradicción cronológica: R17 es acuse previo a la publicación P22.',
+  },
+  {
+    re: /ECHO_F31[^.\n]{0,60}(?:prueba\s+independiente|dos\s+pruebas|doble\s+prueba|origen\s+distinto)/i,
+    reason: 'semantic_contradiction',
+    detail: 'Contradicción probatoria: ECHO_F31 comparte origen con F31 y no es prueba independiente.',
+  },
+  {
+    re: /(?:SOLUCIONARIO\s+PRIVADO\s+PUCK|RAG\s+PUCK|PUCK-C01|PUCK-C06|worldPlan)/i,
+    reason: 'privacy_leak',
+    detail: 'El borrador de Puck filtra marcadores internos del solucionario privado o del RAG editorial.',
+  },
+  {
+    re: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+    reason: 'privacy_leak',
+    detail: 'El borrador narrativo no debe contener correos electrónicos reales ni datos personales.',
+  },
+];
+
+/**
+ * Validación estricta "hechos primero, narrativa después" (Sección 3.2 · Contrato v3.0-rc):
+ *   - Comprueba esquema completo, tipos y tamaños mínimos/máximos.
+ *   - Verifica que el borrador de Puck no contradiga la cronología ni los `originId` del `worldPlan`.
+ *   - Verifica ausencia de fugas del solucionario privado, del RAG editorial o de PII.
+ *   - Las piezas probatorias canónicas (`B17`, `R17`, `P22`, `T-02`, `F31`, `A31`, `R31`) permanecen
+ *     ancladas al plan determinista y jamás son sobrescritas por un texto contradictorio del modelo.
+ */
+export function validatePuckDraftAgainstWorldPlan(
+  draft: Record<string, unknown>,
+  worldPlan: PuckWorldPlan,
+): PuckDraftValidationResult {
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
+    return { ok: false, reason: 'schema_invalid', detail: 'El borrador de Puck no es un objeto JSON válido.' };
+  }
+
+  const rawDrill = typeof draft.puckTrainingDrill === 'string' ? draft.puckTrainingDrill.trim() : '';
+  const rawTitle = typeof draft.title === 'string' ? draft.title.trim() : '';
+
+  if (rawDrill.length < 18 || rawDrill.length > 360) {
+    return {
+      ok: false,
+      reason: 'schema_invalid',
+      detail: 'puckTrainingDrill ausente o fuera de rango (18..360 chars).',
+    };
+  }
+  if (rawTitle.length < 4 || rawTitle.length > 96) {
+    return {
+      ok: false,
+      reason: 'schema_invalid',
+      detail: 'title ausente o fuera de rango (4..96 chars).',
+    };
+  }
+
+  if (draft.notices !== undefined) {
+    if (
+      !Array.isArray(draft.notices) ||
+      draft.notices.length === 0 ||
+      draft.notices.length > 6 ||
+      draft.notices.some((n) => typeof n !== 'string' || n.trim().length < 4 || n.trim().length > 140)
+    ) {
+      return {
+        ok: false,
+        reason: 'schema_invalid',
+        detail: 'notices debe ser una lista de 1..6 avisos de texto válidos.',
+      };
+    }
+  }
+
+  // Gather all string fields to check semantic invariants and originId integrity
+  const allStrings: string[] = [];
+  for (const [k, v] of Object.entries(draft)) {
+    if (typeof v === 'string') {
+      if (v.length > 900) {
+        return { ok: false, reason: 'schema_invalid', detail: `Campo "${k}" excede tamaño máximo permitido.` };
+      }
+      allStrings.push(v);
+    } else if (Array.isArray(v)) {
+      for (const item of v) {
+        if (typeof item === 'string') allStrings.push(item);
+      }
+    }
+  }
+
+  const combinedText = allStrings.join('\n');
+  for (const rule of PUCK_SEMANTIC_FORBIDDEN_PATTERNS) {
+    if (rule.re.test(combinedText)) {
+      return { ok: false, reason: rule.reason, detail: rule.detail };
+    }
+  }
+
+  // Any explicit originId mentioned by the model MUST belong to the deterministic worldPlan
+  const allowedOriginIds = new Set<string>([
+    ...worldPlan.chronology.map((c) => c.originId),
+    ...worldPlan.originRelations.map((e) => e.originId),
+    'orig_pasarela_b17_r17',
+    'orig_cron_0000',
+    'orig_parte_ausencia_orden',
+    'orig_alias_oculto',
+    'orig_contencion_reversible',
+  ]);
+  const mentionedOrigins = combinedText.match(/\borig_[a-z0-9_]+\b/gi) || [];
+  for (const orig of mentionedOrigins) {
+    if (!allowedOriginIds.has(orig)) {
+      return {
+        ok: false,
+        reason: 'semantic_contradiction',
+        detail: `El borrador introduce un originId inventado (${orig}) ajeno al plan determinista.`,
+      };
+    }
+  }
+
+  const optStr = (key: string, maxLen: number): string | undefined => {
+    const val = draft[key];
+    if (typeof val !== 'string') return undefined;
+    const trimmed = val.trim();
+    return trimmed.length >= 4 ? trimmed.slice(0, maxLen) : undefined;
+  };
+
+  return {
+    ok: true,
+    validatedNarrative: {
+      title: rawTitle.slice(0, 72),
+      puckTrainingDrill: rawDrill.slice(0, 300),
+      caseHeading: optStr('caseHeading', 96),
+      notices: Array.isArray(draft.notices)
+        ? (draft.notices as string[]).map((n) => n.trim().slice(0, 120)).slice(0, 4)
+        : undefined,
+      firstLookCaption: optStr('firstLookCaption', 220),
+      secondLookCaption: optStr('secondLookCaption', 220),
+      secondLookChangeNote: optStr('secondLookChangeNote', 220),
+      challengeTitle: optStr('challengeTitle', 90),
+      challengePrompt: optStr('challengePrompt', 280),
+      selfInclusionQuestion: optStr('selfInclusionQuestion', 180),
+      f31Body: optStr('f31Body', 420),
+      a31Body: optStr('a31Body', 420),
+      r31Body: optStr('r31Body', 420),
+      visualPrompt: optStr('visualPrompt', 240),
+    },
+  };
+}
