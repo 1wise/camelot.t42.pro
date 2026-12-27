@@ -1,0 +1,19 @@
+# ==============================================================================
+# wireguard-camelot-wg0.conf.example — Plantilla de referencia (NO ejecutar si
+#                                      el tunel WireGuard ya esta operativo)
+#
+# AVISO: Si Camelot ya dispone de un enlace WireGuard operativo hacia Excalibur,
+# NO modificar ni recrear esta configuracion. Los valores concretos de red y
+# claves pertenecen exclusivamente a la configuracion local del servidor.
+# ==============================================================================
+
+[Interface]
+Address = <IP_PRIVADA_WG_CAMELOT>/24
+ListenPort = <PUERTO_UDP_WG>
+PrivateKey = <CLAVE_PRIVADA_LOCAL_CAMELOT>
+MTU = 1420
+
+[Peer]
+# Excalibur (modelos locales; inicia conexion saliente)
+PublicKey = <CLAVE_PUBLICA_EXCALIBUR>
+AllowedIPs = <IP_PRIVADA_WG_EXCALIBUR>/32

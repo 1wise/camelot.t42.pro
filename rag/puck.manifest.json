@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "role": "puck",
+  "model": "local_gpt_oss",
+  "content_sha256": "a63c3682962ee44ef3942ddc38657eb0e17c4a64e9cb671301f9f65926c6637c",
+  "entries": 36,
+  "authoring": "Material pedagógico original, no extracción de fuentes externas. CC BY 4.0 para este aporte; no modifica licencias de insumos de Avatar ni AlaWise.",
+  "access": "server_only_not_player_facing",
+  "corpus": "rag/puck/cards.json",
+  "disciplines": {
+    "analisis_riesgos": 7,
+    "core": 8,
+    "datos": 7,
+    "monitorizacion": 7,
+    "sistemas": 7
+  }
+}

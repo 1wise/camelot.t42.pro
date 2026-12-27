@@ -1,0 +1,725 @@
+[
+  {
+    "id": "PUCK-C01",
+    "title": "Contrato narrativo: hechos primero",
+    "subdomain": "core",
+    "tags": [
+      "mundo",
+      "origen",
+      "hechos"
+    ],
+    "content": "Antes del relato, fija un incidente ficticio, estados iniciales y finales, cronología y origen de cada hecho; después narra. Los hechos no cambian por estilo, temperatura ni modelo. Mariane recibe evidencias observadas, no este plano editorial.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C02",
+    "title": "Dos escenarios: finca y bosque encantado",
+    "subdomain": "core",
+    "tags": [
+      "finca",
+      "bosque",
+      "transicion"
+    ],
+    "content": "La finca representa contexto cotidiano; el bosque encantado señala entrada a /subroot y carga del mundo. Un cambio de ambiente puede cambiar metáforas, nunca inventar eventos. La salida conserva el mismo expediente y revisión.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C03",
+    "title": "Pasarela: primera y segunda mirada",
+    "subdomain": "core",
+    "tags": [
+      "pasarela",
+      "borrador",
+      "acuse",
+      "publicacion"
+    ],
+    "content": "Diseña un borrador, un acuse y una edición posterior con diferencia relevante. El acuse confirma recepción del objeto referido, no lectura, aprobación ni recepción de una edición posterior. Conserva identificadores y relaciones para cotejo.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C04",
+    "title": "Indicio, eco y procedencia",
+    "subdomain": "core",
+    "tags": [
+      "origen",
+      "eco",
+      "mimetismo",
+      "go"
+    ],
+    "content": "Un documento derivado comparte originId con su fuente. Dos copias no son dos pruebas independientes. Crea una ruta de retorno al origen y una comprobación independiente accesible; ninguna clasificación automática del jugador equivale a engaño.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C05",
+    "title": "Reversibilidad y comodín",
+    "subdomain": "core",
+    "tags": [
+      "puck",
+      "ayuda",
+      "retroceso"
+    ],
+    "content": "Puck propone una pregunta graduada cuando el jugador se atasca. Permite marcha atrás hacia el documento original sin borrar la observación previa; no revela el desenlace ni penaliza pausas o accesibilidad. Las decisiones definitivas exigen evidencia.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C06",
+    "title": "Mundo único por partida",
+    "subdomain": "core",
+    "tags": [
+      "manifest",
+      "web",
+      "ssh",
+      "websocket"
+    ],
+    "content": "Un worldId y una revisión ligan pasarela, pruebas, cuaderno, web y VM. El manifiesto se sella antes de presentar la historia; los caminos muestran los mismos hechos. Regenerar imágenes no modifica pruebas. Nueva jornada solo con cierre validado.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C07",
+    "title": "Variedad semántica y equilibrio",
+    "subdomain": "core",
+    "tags": [
+      "variacion",
+      "titular",
+      "conflicto"
+    ],
+    "content": "Varía conflicto, objeto, causa, orden de observación, documento y consecuencia, no únicamente adjetivos. Reutiliza reglas y vocabulario abstracto, no títulos fijos. Cada rama debe aportar una pista útil y un camino de recuperación sin callejones injustos.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-C08",
+    "title": "Límites del cuento educativo",
+    "subdomain": "core",
+    "tags": [
+      "privacidad",
+      "niños",
+      "consentimiento"
+    ],
+    "content": "Usa identidades y expedientes ficticios; no pidas datos íntimos, cuentas, claves ni historias reales como requisito. Los peligros se enseñan con señales y respuestas protectoras. La voz de un personaje no acredita un hecho ni autoriza una acción real.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D01",
+    "title": "Versión, origen y recepción",
+    "subdomain": "datos",
+    "tags": [
+      "version",
+      "recibo",
+      "hash"
+    ],
+    "content": "Construye un expediente con dos versiones de un archivo y un acuse inequívoco de una de ellas. El jugador compara metadatos y un resumen de integridad suministrado por el mundo; la ausencia de otro acuse deja recepción desconocida.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D02",
+    "title": "Reconciliar dos relojes",
+    "subdomain": "datos",
+    "tags": [
+      "hora",
+      "cronologia",
+      "huso"
+    ],
+    "content": "Dos fuentes ficticias registran el mismo evento con zonas horarias o relojes distintos. Incluye referencias suficientes para normalizar y un tercer anclaje independiente. La prueba pide ordenar hechos, no deducir intenciones de una demora.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D03",
+    "title": "Copia, índice y original",
+    "subdomain": "datos",
+    "tags": [
+      "copia",
+      "indice",
+      "duplicado"
+    ],
+    "content": "Un índice reordena archivos por hora de llegada; el original conserva fecha de autoría. Haz que dos entradas parezcan independientes pero tengan la misma procedencia. Ofrece acceso de solo lectura a original e índice.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D04",
+    "title": "Datos ausentes y clasificación",
+    "subdomain": "datos",
+    "tags": [
+      "ausencia",
+      "perdida",
+      "desconocido"
+    ],
+    "content": "Un campo vacío puede significar no medido, no recibido o no aplicable. Incluye una leyenda y una segunda observación que separe dos hipótesis; ninguna pista inexistente se da por falsa sin una comprobación.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D05",
+    "title": "Respaldo y restauración",
+    "subdomain": "datos",
+    "tags": [
+      "backup",
+      "restauracion",
+      "integridad"
+    ],
+    "content": "Una ficha anuncia copia satisfactoria; otra muestra una restauración de prueba incompleta. El reto separa existencia del respaldo de recuperabilidad; ofrece un manifiesto de resultado y un registro independiente de verificación.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D06",
+    "title": "Trazabilidad de cambios",
+    "subdomain": "datos",
+    "tags": [
+      "bitacora",
+      "version",
+      "responsable"
+    ],
+    "content": "Presenta registro de cambios, resumen publicado y documento previo. Una edición normal puede explicar discrepancias. Pide identificar cuál cambio está observado, cuál inferido y qué evidencia faltaría para atribuir autoría.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-D07",
+    "title": "Minimización de información",
+    "subdomain": "datos",
+    "tags": [
+      "privacidad",
+      "redaccion",
+      "datos"
+    ],
+    "content": "Un formulario ficticio pide información que no necesita para el trámite. La prueba invita a elegir una versión minimizada y comprobar qué dato es imprescindible. No se solicitan datos reales ni se mide vulnerabilidad psicológica.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S01",
+    "title": "Compilación no es ejecución",
+    "subdomain": "sistemas",
+    "tags": [
+      "gentoo",
+      "compilacion",
+      "arquitectura"
+    ],
+    "content": "Diseña un lote Gentoo de dos arquitecturas con comprobantes de compilación distintos y recibos de ejecución ausentes o confirmados. Una imagen generada no prueba instalación ni ejecución. Mantén todo en documentos del laboratorio.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S02",
+    "title": "Arranque y servicio",
+    "subdomain": "sistemas",
+    "tags": [
+      "alpine",
+      "fedora",
+      "boot"
+    ],
+    "content": "Una máquina inicia pero su servicio no ofrece una respuesta comprobable. Distingue sistema arrancado, proceso activo y prueba de servicio mediante tres partes ficticios. Una transición válida requiere comprobar el nivel solicitado.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S03",
+    "title": "Permisos y alcance",
+    "subdomain": "sistemas",
+    "tags": [
+      "permisos",
+      "lectura",
+      "aislamiento"
+    ],
+    "content": "Una nota de usuario anuncia acceso a un recurso; el registro de permisos limita ese acceso. Haz cotejar autoridad declarada y acceso efectivo con un ejemplo de solo lectura. No otorgues privilegios ni conexiones externas al jugador.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S04",
+    "title": "Dependencia y versión",
+    "subdomain": "sistemas",
+    "tags": [
+      "dependencia",
+      "paquetes",
+      "mantenimiento"
+    ],
+    "content": "Una actualización ficticia falla por versiones incompatibles. El reto compara requisitos y catálogo de versiones, y propone una decisión reversible y documentada. Evita comandos reales de modificación; las pruebas se resuelven con evidencia suministrada.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S05",
+    "title": "Configuración frente a estado",
+    "subdomain": "sistemas",
+    "tags": [
+      "configuracion",
+      "runtime",
+      "verificacion"
+    ],
+    "content": "Dos fichas presentan configuración deseada y estado de ejecución distintos. El jugador pide una observación del estado real y decide si existe discrepancia. El texto de configuración por sí solo no demuestra aplicación.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S06",
+    "title": "Entorno aislado",
+    "subdomain": "sistemas",
+    "tags": [
+      "vm",
+      "red",
+      "frontera"
+    ],
+    "content": "Un taller de prueba muestra su red delimitada y un registro de conectividad virtual ficticio. El jugador distingue límite de red, servicio y autorización. Nunca genera rutas fuera del laboratorio; las transiciones son eventos del juego.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-S07",
+    "title": "Mantenimiento y continuidad",
+    "subdomain": "sistemas",
+    "tags": [
+      "lts",
+      "sucesion",
+      "boletin"
+    ],
+    "content": "Una pieza técnica ficticia tiene variedad de mantenedores y boletín de cambios. El reto contrasta señales de continuidad, fechas y pruebas de actualización. Usa fichas originales de Avatar como contexto editorial, no inventes un fallo real.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M01",
+    "title": "Pulso automático y presencia",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "cron",
+      "latido",
+      "guardia"
+    ],
+    "content": "Los pulsos regulares de una tarea automática no prueban presencia humana. Introduce una fuente independiente que sí registre actividad pertinente o deje el asunto desconocido. Evita inferir conducta a partir de periodicidad sola.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M02",
+    "title": "Alerta y observable",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "alerta",
+      "sensor",
+      "umbral"
+    ],
+    "content": "Una alerta supera un umbral, pero una medición directa admite otra explicación. El jugador distingue disparo del detector de confirmación del incidente. Incluye una comprobación de salud del sensor.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M03",
+    "title": "Silencio y cobertura",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "ausencia",
+      "telemetria",
+      "hueco"
+    ],
+    "content": "Una franja sin registros puede indicar cese del fenómeno o pérdida de observación. Proporciona estado de cobertura, reloj y un segundo canal independiente; si faltan, el desenlace correcto puede ser indeterminado.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M04",
+    "title": "Alertas correlacionadas",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "duplicado",
+      "agregador",
+      "eco"
+    ],
+    "content": "Varios paneles repiten el mismo evento de origen. Marca sus relaciones de procedencia. Otra fuente verdaderamente independiente permite contrastar el alcance, sin multiplicar artificialmente la severidad.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M05",
+    "title": "Latencia y orden de llegada",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "retardo",
+      "cola",
+      "tiempo"
+    ],
+    "content": "Una cola entrega notificaciones tarde y cambia su orden aparente. Coloca fecha de evento y fecha de ingestión, y una clave de correlación. La historia obliga a separar cronología de recepción.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M06",
+    "title": "Disponibilidad y calidad",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "health",
+      "disponibilidad",
+      "calidad"
+    ],
+    "content": "Una respuesta de salud es positiva mientras una operación educativa falla. Haz diferenciar señal superficial, prueba funcional y resultado observado. Define una operación de prueba segura, no una intervención en sistemas externos.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-M07",
+    "title": "Línea base y cambio",
+    "subdomain": "monitorizacion",
+    "tags": [
+      "baseline",
+      "anomalia",
+      "tendencia"
+    ],
+    "content": "Una serie ficticia cambia tras mantenimiento planificado. El jugador compara línea base, anotación del cambio y observación posterior. Una anomalía exige investigar; no equivale por sí sola a compromiso.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R01",
+    "title": "Hipótesis competidoras",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "hipotesis",
+      "riesgo",
+      "alternativa"
+    ],
+    "content": "Introduce dos explicaciones plausibles y una observación que las distinga. Puck fija la relación correcta antes de narrar; Mariane solo recibe lo observado. Si la prueba no decide, conserva incertidumbre en el desenlace.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R02",
+    "title": "Severidad e impacto",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "severidad",
+      "alcance",
+      "prioridad"
+    ],
+    "content": "Una alerta de apariencia grave afecta un recurso de ensayo mientras otra amenaza continuidad ficticia. La decisión compara impacto, alcance y evidencia, no dramatismo. La respuesta inicial debe ser protectora y reversible.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R03",
+    "title": "Enlace inesperado",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "phishing",
+      "enlaces",
+      "verificacion"
+    ],
+    "content": "Un mensaje ficticio pide abrir un enlace para resolver una urgencia. La historia ofrece señales verificables y una vía independiente de confirmación. No uses enlaces activos maliciosos ni pidas información personal.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R04",
+    "title": "Chantaje ficticio y confianza",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "chantaje",
+      "privacidad",
+      "ayuda"
+    ],
+    "content": "Un personaje amenaza con difundir un secreto inventado. El reto enseña no ceder datos ni dinero, conservar evidencia sin redistribuir material sensible y buscar ayuda de un adulto o responsable de confianza. No se personaliza con secretos del jugador.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R05",
+    "title": "Responsabilidad y autorización",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "consentimiento",
+      "alcance",
+      "permisos"
+    ],
+    "content": "Una orden aparente procede de alguien sin autoridad comprobada. El jugador coteja alcance, consentimiento y canal independiente; no se toma como autorización una pista teatral o una repetición. La opción segura permite aplazar.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R06",
+    "title": "Dependencia de una persona",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "sucesion",
+      "continuidad",
+      "comunidad"
+    ],
+    "content": "Una pieza ficticia depende de un único mantenedor; hay documentación y otra persona capaz de verificar cambios. Distingue señal de riesgo de abandono confirmado. Propón colaboración voluntaria, no transferir responsabilidades reales a menores.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  },
+  {
+    "id": "PUCK-R07",
+    "title": "Contención y recuperación",
+    "subdomain": "analisis_riesgos",
+    "tags": [
+      "contencion",
+      "mitigacion",
+      "restauracion"
+    ],
+    "content": "Un incidente ficticio obliga a escoger acción limitada y reversible, preservar registros y comprobar recuperación. Evita convertir la prueba en receta ofensiva; los efectos y el rollback son hechos simulados del mundo.",
+    "source_id": "puck-original-v1",
+    "source_url": "urn:t42:puck:original:v1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "allow_derivatives": true,
+    "citation_mode": "standard",
+    "attribution": "Proyecto T42 · Puck · material original preparado por M&M",
+    "audience": "puck_editorial",
+    "fictional": true
+  }
+]
