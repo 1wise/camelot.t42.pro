@@ -1,0 +1,56 @@
+{
+  "formato": "fox-guild.trending-manifest.v1",
+  "generador": "generador_rag.py",
+  "version": "0.2",
+  "generadorSha256": "4437450aa507386876788842eb31d2efcbc4e31f1c6f4fde73702afe5839aee0",
+  "atlasRevision": "81df00ca87cc54decaca58a013abca5211271adc",
+  "fecha": "2026-12-28",
+  "entradas": {
+    "mantenimiento": {
+      "path": "../top144-linux-mantenimiento.json",
+      "sha256": "603a737ad9dc7110ca766ab23beb62886a6543ab729a5c6238b1566dd25f2da2"
+    },
+    "alertas": {
+      "path": "../top144-alertas-criticas.json",
+      "sha256": "e8a41129eb511dee6683ee569aec6f3f68267e889cced0d0b059265693f0ca82"
+    }
+  },
+  "archivos": {
+    "rag-datos-mantenimiento.json": {
+      "sha256": "eb5ce27b46dba9b4bb0fa806df7c655ff330eb2fbb3b60684cb4fb15626c7cbf",
+      "bytes": 28176
+    },
+    "rag-datos-alerta.json": {
+      "sha256": "0e95189fc104d7107dcbd539407157492399477b8f12cafd0cf32e396ac30e72",
+      "bytes": 28860
+    },
+    "rag-sistemas-mantenimiento.json": {
+      "sha256": "2a56546817f6d6790a19dd2f59b9cd6008d3fc4b51bc513f73b350c68b3acd53",
+      "bytes": 27956
+    },
+    "rag-sistemas-alerta.json": {
+      "sha256": "3e0f4d7235709055bc39305985452abc5553533df5d908e4a2f7e53dba18c965",
+      "bytes": 29574
+    },
+    "rag-monitorizacion-mantenimiento.json": {
+      "sha256": "2cf1aa24d99d46f7af7e51608f9a8c5f459166b32d43cef792d4fea4d6a6e88d",
+      "bytes": 28770
+    },
+    "rag-monitorizacion-alerta.json": {
+      "sha256": "e166e645dd4fd1e109ac7591e54c84b95805e0ac44deed835a11e242a1ca2f3d",
+      "bytes": 29874
+    },
+    "rag-analisis_riesgos-mantenimiento.json": {
+      "sha256": "a6df87162be8c7d7bc5efb3e0aa188cc9e35820782dcb4fa8be176d86f6c1d8a",
+      "bytes": 28500
+    },
+    "rag-analisis_riesgos-alerta.json": {
+      "sha256": "0bc1a45cc2f30e8760dc35a74056a1e8e6eb8c97ff4d0f1eb630bde2fc8b9969",
+      "bytes": 30286
+    },
+    "rag-transversal.json": {
+      "sha256": "a1164dc3a4cf9164b260b35b935a8c369a5e139606c543d2c96a6f38c95cd6e5",
+      "bytes": 1872
+    }
+  }
+}
