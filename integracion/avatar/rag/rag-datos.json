@@ -1,0 +1,46 @@
+{
+  "formato": "fox-guild.trending-rag.v1",
+  "id": "rag-datos",
+  "disciplina": "datos",
+  "titulo": "Patrones de integridad y procedencia",
+  "atlasRevision": "81df00ca87cc54decaca58a013abca5211271adc",
+  "fecha": "2026-12-28",
+  "entradas": [
+    {
+      "id": "datos-001",
+      "patron": "Copia sin verificación de integridad",
+      "descripcion": "Un respaldo o copia se declara completa pero no se contrasta el hash ni la procedencia.",
+      "estado": "observado",
+      "preguntasFormativas": [
+        "¿Qué evidencia demuestra que la copia es idéntica al origen?",
+        "¿Cuántas fuentes independientes confirman el dato?"
+      ],
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0"
+    },
+    {
+      "id": "datos-002",
+      "patron": "Registro de cambios incompleto",
+      "descripcion": "Se observa un cambio pero falta el registro de quién, cuándo y por qué.",
+      "estado": "inferido",
+      "preguntasFormativas": [
+        "¿Qué queda por cotejar para reconstruir la secuencia?",
+        "¿El registro ausente es falta de medición o ausencia real?"
+      ],
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0"
+    },
+    {
+      "id": "datos-003",
+      "patron": "Fuente sin contraste",
+      "descripcion": "Un único origen se toma como verdad sin verificación cruzada.",
+      "estado": "observado",
+      "preguntasFormativas": [
+        "¿Existe una segunda fuente independiente?",
+        "¿Cómo se distingue un eco de una observación original?"
+      ],
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0"
+    }
+  ]
+}
