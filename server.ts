@@ -44,6 +44,7 @@ import {
   type NarrativeRejectReason,
 } from './src/server/narrativeFinalOnly.ts';
 import {
+  assertEngineCorpusAccess,
   buildDeterministicPuckWorldPlan,
   buildEnginePermissionMatrix,
   canEngineAccessCorpus,
@@ -51,6 +52,11 @@ import {
   validatePuckDraftAgainstWorldPlan,
   type MarianeConsultResponse,
 } from './src/server/engineRolePolicy.ts';
+import {
+  ALAWISE_PUCK_LITERARY_MAX_CHARS,
+  AlawiseBundleStore,
+  type AlawiseProfileId,
+} from './src/server/alawiseBundleStore.ts';
 import { buildMinimalPuckSceneInput } from './src/engine/portableArtifacts.ts';
 import {
   TOP144_ALERTS_ASSET_URL,
@@ -667,6 +673,26 @@ export interface CreateT42AppOptions {
   localLlmBaseUrlsOverride?: Partial<Record<ExcaliburLocalModelId, string>>;
   localLlmTimeoutMsOverride?: number;
   privateStateDirOverride?: string;
+  alawiseStoreDirOverride?: string;
+  alawiseTrustedPublicKeysOverride?: Record<string, string>;
+  alawiseBundleStoreOverride?: AlawiseBundleStore;
+}
+
+function loadAdminAlawiseTrustedKeysFromEnv(): Record<string, string> {
+  const raw = (process.env.ALAWISE_TRUSTED_PUBLIC_KEYS_JSON || '').trim();
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'string' && v.includes('BEGIN PUBLIC KEY')) {
+        out[k] = v;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 export async function createT42ExpressApp(options?: CreateT42AppOptions): Promise<express.Express> {
@@ -682,6 +708,16 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     storageDir: path.resolve(options?.privateStateDirOverride || PRIVATE_STATE_DIR, 'unified-worlds'),
     sealSecret: effectiveGrantSecret || crypto.randomBytes(32).toString('hex'),
   });
+
+  const alawiseBundleStore =
+    options?.alawiseBundleStoreOverride ??
+    new AlawiseBundleStore({
+      storeDir: path.resolve(
+        options?.alawiseStoreDirOverride || options?.privateStateDirOverride || PRIVATE_STATE_DIR,
+        'alawise-bundles',
+      ),
+      trustedPublicKeys: options?.alawiseTrustedPublicKeysOverride ?? loadAdminAlawiseTrustedKeysFromEnv(),
+    });
 
   const buildDefaultLifecycleClient = (): LifecycleAuthorityClient => {
     const internalUrl = (process.env.CAMELOT_WS_GW_INTERNAL_URL || '').trim();
@@ -883,7 +919,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     };
   };
 
-  const BUILD_ID = 't42-v3.0-rc.1-2026-12-27';
+  const BUILD_ID = 't42-v3.0-rc.2-2026-12-27';
 
   app.get('/api/health', async (req, res) => {
     const ragStatus = ragStore.getStatus();
@@ -937,7 +973,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       service: 'lsdlaberinto',
       version: APP_VERSION,
       buildId: BUILD_ID,
-      releaseTag: (fileConfig.plataforma?.releaseTag || 'v3.0-rc.1-maria').trim(),
+      releaseTag: (fileConfig.plataforma?.releaseTag || 'v3.0-rc.2-alawise').trim(),
       protocolVersion: '3.0',
       host: T42_HOST_LABEL,
       platformMode: T42_PLATFORM_MODE,
@@ -956,13 +992,16 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',
+      miniyoRagTier: 'otros',
       narrativeFinalOnlyPatch: 'T42-3.0-rc-final-only',
       puckRag: puckEditorialHealth,
       top144Catalogs: top144Health,
+      alawiseCorpus: alawiseBundleStore.getStatus(),
       rag: {
         puckCards: puckEditorialHealth.cardsCount,
         puckSha256Verified: puckEditorialHealth.sha256Verified,
         puckAccess: puckEditorialHealth.access,
+        miniyoRagTier: 'otros',
         qwenFiles: ragStatus.qwen.filesCount,
         qwenChunks: ragStatus.qwen.chunksCount,
         qwenMaxChars: ragStatus.qwen.maxCharsPerPrompt,
@@ -2009,7 +2048,9 @@ REGLAS ESTRICTAS:
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',
+      miniyoRagTier: 'otros',
       nativeSshImplemented: false,
+      alawiseCorpus: alawiseBundleStore.getStatus(),
       modoActivo: T42_PLATFORM_MODE,
       etiquetaServidor: T42_HOST_LABEL,
       excaliburWeb: {
@@ -6294,6 +6335,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     transitionMode?: boolean;
     advanceJourney?: boolean;
     reuseIfSealed?: boolean;
+    revealStage?: 'initial' | 'observed' | 'closed';
     foxBook?: FoxBookRequestInput;
     profileAxes?: Record<string, number>;
     phase1Hesitations?: {
@@ -6383,21 +6425,29 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
           ? unifiedWorldStore.getRecord(rawSessionId, rawTeamId)
           : null;
 
-      // Seguridad W04: si ya existe un mundo para ese sessionId/teamId, exigir acreditación válida ANTES de invocar ningún modelo
-      if (existingRecordForSeed) {
-        const verifiedExisting = unifiedWorldStore.verifyMemberAccess({
-          sessionId: rawSessionId,
-          teamId: rawTeamId,
-          worldToken: opts?.worldToken,
-        });
-        if (!verifiedExisting.ok) {
-          return {
-            ok: false,
-            status: 403,
-            error: verifiedExisting.message,
-            canSwitchToLocal: false,
-          };
-        }
+      // Seguridad W04 (bloqueante endurecido): exigir acreditación válida en el servidor TAMBIÉN cuando aún no existe un mundo,
+      // ANTES de crear trabajo o invocar cualquier modelo local/externo.
+      if (!rawSessionId || !isValidSessionIdentifier(rawSessionId) || !existingRecordForSeed) {
+        return {
+          ok: false,
+          status: 403,
+          error:
+            'Partida no acreditada en el servidor: acredita primero la sesión vía POST /api/world/accredit con token válido antes de forjar.',
+          canSwitchToLocal: true,
+        };
+      }
+      const verifiedExisting = unifiedWorldStore.verifyMemberAccess({
+        sessionId: rawSessionId,
+        teamId: rawTeamId,
+        worldToken: opts?.worldToken,
+      });
+      if (!verifiedExisting.ok) {
+        return {
+          ok: false,
+          status: 403,
+          error: verifiedExisting.message,
+          canSwitchToLocal: false,
+        };
       }
 
       // Entrada mínima ficticia para Puck (Sección 3.5 · W08): NO pasar libro íntegro, fecha real, alias personal ni historial de latencias
@@ -6442,14 +6492,16 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         cwd,
         deliriumLevel,
       });
+      // Alineación documentada Miniyo.v2: usar exclusivamente `rag/otros` (compacto, público, acotado) y NO `rag_core`
+      assertEngineCorpusAccess('miniyo', 'otros');
       const miniyoCompactRag = ragStore.retrieve({
-        tier: 'core',
+        tier: 'otros',
         queryText: `${profileId} ${cwd} ${minimalPuckInput.focusAction} ${deviationsList}`,
         profileId,
         cwd,
         deliriumLevel,
         maxChunks: 2,
-        maxChars: 900,
+        maxChars: 850,
       });
 
       let top144Bundle: Top144CatalogBundle | null = null;
@@ -6485,9 +6537,31 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       const dLabFiles = deterministicWorldDraft.laberinto?.files || {};
       const dPruebas = deterministicWorldDraft.pruebas || {};
 
+      // Capa literaria AlaWise / OpenMinds (presupuesto separado <= 3200 chars, lengua original, sin traducción ni red externa)
+      const accreditedCount = Object.keys(existingRecordForSeed.accreditedEvidences || {}).length;
+      const effectiveRevealStage: 'initial' | 'observed' | 'closed' =
+        body.revealStage === 'closed' && accreditedCount >= 3
+          ? 'closed'
+          : accreditedCount > 0 || body.revealStage === 'observed'
+            ? 'observed'
+            : 'initial';
+      const alawiseLiteraryRag = alawiseBundleStore.retrieveForProfile({
+        profileId: profileId as AlawiseProfileId,
+        queryText: `${profile.label} ${profile.trainingAim} ${worldPlan.conflict.label} ${worldPlan.conflict.fictionalObject} ${minimalPuckInput.focusAction}`,
+        revealStage: effectiveRevealStage,
+        maxChars: ALAWISE_PUCK_LITERARY_MAX_CHARS,
+      });
+
       const sharedContext = [
         `PERFIL_ENTRENAMIENTO: ${profileId.toUpperCase()} (${profile.label}) — Historia base: «${profile.baseStoryTitle}»`,
         `OBJETIVO_ENTRENAMIENTO: ${profile.trainingAim}`,
+        ...(alawiseLiteraryRag.preset
+          ? [
+              `DISCURSO_FORMATIVO_PRESET (${alawiseLiteraryRag.preset.id}): ${alawiseLiteraryRag.preset.label} — ${alawiseLiteraryRag.preset.discourse}`,
+              `OBJETIVOS_PRESET: ${alawiseLiteraryRag.preset.learningObjectives.join(' | ')}`,
+              `EJERCICIO_FICTICIO_PRESET: ${alawiseLiteraryRag.preset.fictionalExercise}`,
+            ]
+          : []),
         `CONFLICTO_BASE_DETERMINISTA: ${worldPlan.conflict.label} | OBJETO_FICTICIO: ${worldPlan.conflict.fictionalObject} | ORDEN_OBSERVACION: ${worldPlan.conflict.observationOrder.join(' -> ')}`,
         `CUARTETO_TOP144: datos=${worldPlan.top144QuartetCodes.datos.linuxCode}/${worldPlan.top144QuartetCodes.datos.alertCode} | sistemas=${worldPlan.top144QuartetCodes.sistemas.linuxCode}/${worldPlan.top144QuartetCodes.sistemas.alertCode} | monitorizacion=${worldPlan.top144QuartetCodes.monitorizacion.linuxCode}/${worldPlan.top144QuartetCodes.monitorizacion.alertCode} | analisis_riesgos=${worldPlan.top144QuartetCodes.analisis_riesgos.linuxCode}/${worldPlan.top144QuartetCodes.analisis_riesgos.alertCode}`,
         `TRAMA_CENTRAL_CANONICA: Mateo tiene compiladores para equipos antiguos; miniyo delega sus tareas a miniyo.v2 que compila BIOS a escondidas, alcanza la biblioteca de AlaWise, llega a la singularidad y hace ruido. Mateo activa el cortafuegos en su equipo (cari), pero miniyo.v2 sigue conectado a AlaWise: no se detiene por fuerza bruta, hay que trabajar con Mariane mediante pruebas verificables para contener y reeducar a miniyo.v2.`,
@@ -6659,9 +6733,10 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       let puckDraftRaw: Record<string, unknown> = {};
       let miniyoLabRaw: Record<string, unknown> = {};
 
-      // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + lore histórico + resumen ficticio acotado
+      // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + capa literaria AlaWise (presupuesto separado <=3200 chars) + lore histórico + resumen ficticio acotado
       const puckUserPrompt = [
         puckEditorialRag.block,
+        ...(alawiseLiteraryRag.promptBlock ? [alawiseLiteraryRag.promptBlock] : []),
         ...(puckHistoricalLoreRag.block ? [puckHistoricalLoreRag.block] : []),
         sharedContext,
       ].join('\n\n');
@@ -7345,6 +7420,25 @@ Devuelve SOLO JSON válido en español:
             teamMembers,
             extraDataKeys,
           },
+          alawiseLiterary: {
+            active: alawiseLiteraryRag.active,
+            manifestSha256: alawiseLiteraryRag.manifestSha256,
+            bundleVersion: alawiseLiteraryRag.bundleVersion,
+            profileId: alawiseLiteraryRag.profileId,
+            discipline: alawiseLiteraryRag.discipline,
+            presetLabel: alawiseLiteraryRag.preset?.label || null,
+            discourse: alawiseLiteraryRag.preset?.discourse || null,
+            learningObjectives: alawiseLiteraryRag.preset?.learningObjectives || [],
+            fictionalExercise: alawiseLiteraryRag.preset?.fictionalExercise || null,
+            languagePolicy: alawiseLiteraryRag.languagePolicy,
+            autoTranslationEnabled: alawiseLiteraryRag.autoTranslationEnabled,
+            externalNetworkCalls: alawiseLiteraryRag.externalNetworkCalls,
+            chars: alawiseLiteraryRag.chars,
+            maxCharsBudget: alawiseLiteraryRag.maxCharsBudget,
+            revealStage: effectiveRevealStage,
+            withheldHiddenReferencesCount: alawiseLiteraryRag.withheldHiddenReferencesCount,
+            citations: alawiseLiteraryRag.hits,
+          },
           ragStats: {
             puck: {
               cardsUsed: puckEditorialRag.cardIds.length,
@@ -7352,6 +7446,14 @@ Devuelve SOLO JSON válido en español:
               disciplinesCovered: puckEditorialRag.disciplinesCovered,
               sha256Verified: true,
               access: 'server_only_not_player_facing',
+            },
+            alawiseLiterary: {
+              active: alawiseLiteraryRag.active,
+              manifestSha256: alawiseLiteraryRag.manifestSha256,
+              citationsCount: alawiseLiteraryRag.hits.length,
+              chars: alawiseLiteraryRag.chars,
+              maxCharsBudget: alawiseLiteraryRag.maxCharsBudget,
+              languagePolicy: alawiseLiteraryRag.languagePolicy,
             },
             qwen: {
               chunksUsed: puckHistoricalLoreRag.chunksUsed,
@@ -7362,6 +7464,7 @@ Devuelve SOLO JSON válido en español:
               migratedRole: 'puck_historical_narrative_lore',
             },
             otros: {
+              tier: 'otros',
               chunksUsed: miniyoCompactRag.chunksUsed,
               totalChunksAvailable: miniyoCompactRag.totalChunksAvailable,
               filesLoaded: miniyoCompactRag.filesLoaded,
@@ -7483,63 +7586,109 @@ Devuelve SOLO JSON válido en español:
     const callerToken = extractWorldToken(req);
 
     if (!rawSessionId || !isValidSessionIdentifier(rawSessionId)) {
-      res.status(400).json({ ok: false, error: 'Se requiere un identificador de sesión acreditado (sessionId) válido.' });
+      res.status(403).json({
+        ok: false,
+        reason: 'accreditation_required',
+        error: 'Se requiere una sesión acreditada previamente (/api/world/accredit) con token válido antes de forjar.',
+      });
       return;
     }
 
     await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
     const existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId);
 
-    // 1. Verificar pertenencia en servidor ANTES de iniciar cualquier trabajo o revelar datos (W04)
-    if (existingWorld) {
-      const verified = unifiedWorldStore.verifyMemberAccess({
-        sessionId: rawSessionId,
-        teamId: rawTeamId,
-        worldToken: callerToken,
+    // 1. Seguridad W04 (bloqueante endurecido): exigir acreditación válida TAMBIÉN cuando aún no existe un mundo,
+    // ANTES de iniciar cualquier job o invocar ningún modelo.
+    if (!existingWorld) {
+      res.status(403).json({
+        ok: false,
+        reason: 'world_not_accredited',
+        error:
+          'Partida no acreditada en el servidor: acredita primero la sesión vía POST /api/world/accredit con Bearer token antes de forjar.',
       });
-      if (!verified.ok) {
-        res.status(403).json({
-          ok: false,
-          reason: verified.reason,
-          error: verified.message,
-        });
-        return;
-      }
+      return;
+    }
 
-      // 2. Idempotencia (W01/W02/W07): si ya existe un expediente sellado para esta jornada y NO se pidió avance autorizado,
-      // devolver/reutilizar el expediente sellado sin invocar a ningún modelo (0 llamadas nuevas a Puck/Miniyo/Mariane)
-      if (!advanceJourney && existingWorld.recreatedWorld && existingWorld.puckWorldPlan) {
-        const publicView = unifiedWorldStore.toPublicView(existingWorld, rawSessionId);
-        res.status(200).json({
+    const verified = unifiedWorldStore.verifyMemberAccess({
+      sessionId: rawSessionId,
+      teamId: rawTeamId,
+      worldToken: callerToken,
+    });
+    if (!verified.ok) {
+      res.status(403).json({
+        ok: false,
+        reason: verified.reason,
+        error: verified.message,
+      });
+      return;
+    }
+
+    // 2. Idempotencia (W01/W02/W07): si ya existe un expediente sellado para esta jornada y NO se pidió avance autorizado,
+    // devolver/reutilizar el expediente sellado sin invocar a ningún modelo (0 llamadas nuevas a Puck/Miniyo/Mariane)
+    if (!advanceJourney && existingWorld.recreatedWorld && existingWorld.puckWorldPlan) {
+      const publicView = unifiedWorldStore.toPublicView(existingWorld, rawSessionId);
+      const reusedProfileId = resolveTrainingProfile(existingWorld.profileId) as AlawiseProfileId;
+      const reusedAccreditedCount = Object.keys(existingWorld.accreditedEvidences || {}).length;
+      const reusedRevealStage: 'initial' | 'observed' | 'closed' =
+        body.revealStage === 'closed' && reusedAccreditedCount >= 3
+          ? 'closed'
+          : reusedAccreditedCount > 0 || body.revealStage === 'observed'
+            ? 'observed'
+            : 'initial';
+      const reusedAlawise = alawiseBundleStore.retrieveForProfile({
+        profileId: reusedProfileId,
+        queryText: `${SERVER_TRAINING_PROFILES[reusedProfileId].label} ${SERVER_TRAINING_PROFILES[reusedProfileId].trainingAim} ${existingWorld.puckWorldPlan.conflict.label} ${existingWorld.puckWorldPlan.conflict.fictionalObject}`,
+        revealStage: reusedRevealStage,
+        maxChars: ALAWISE_PUCK_LITERARY_MAX_CHARS,
+      });
+      res.status(200).json({
+        ok: true,
+        reusedSealedWorld: true,
+        attachedToExistingJob: false,
+        jobId: null,
+        status: 'completed',
+        stage: 'Expediente sellado reutilizado sin reforjar.',
+        progressPct: 100,
+        expedienteId: existingWorld.expedienteId,
+        journeyRevision: existingWorld.journeyRevision,
+        manifestSha256: existingWorld.manifest.manifestSha256,
+        result: {
           ok: true,
           reusedSealedWorld: true,
-          attachedToExistingJob: false,
-          jobId: null,
-          status: 'completed',
-          stage: 'Expediente sellado reutilizado sin reforjar.',
-          progressPct: 100,
-          expedienteId: existingWorld.expedienteId,
-          journeyRevision: existingWorld.journeyRevision,
+          protocolVersion: '3.0',
+          profileId: existingWorld.profileId,
+          title: existingWorld.recreatedWorld.laberinto?.rootChapter?.title || existingWorld.expedienteId,
+          marianeStory: `Mariane (Gemma 3 12B · :17001) en espera bajo consulta analítica sobre ${existingWorld.expedienteId}.`,
+          puckTrainingDrill: `Expediente sellado ${existingWorld.expedienteId} (jornada ${existingWorld.journeyRevision}) reutilizado sin reejecutar autoría.`,
+          miniyoMutation: 'Miniyo.v2 conserva el árbol /subroot sellado sin mutar pruebas originales.',
+          recreatedWorld: existingWorld.recreatedWorld,
+          playerProjection: publicView.playerProjection,
+          worldState: publicView,
           manifestSha256: existingWorld.manifest.manifestSha256,
-          result: {
-            ok: true,
-            reusedSealedWorld: true,
-            protocolVersion: '3.0',
-            profileId: existingWorld.profileId,
-            title: existingWorld.recreatedWorld.laberinto?.rootChapter?.title || existingWorld.expedienteId,
-            marianeStory: `Mariane (Gemma 3 12B · :17001) en espera bajo consulta analítica sobre ${existingWorld.expedienteId}.`,
-            puckTrainingDrill: `Expediente sellado ${existingWorld.expedienteId} (jornada ${existingWorld.journeyRevision}) reutilizado sin reejecutar autoría.`,
-            miniyoMutation: 'Miniyo.v2 conserva el árbol /subroot sellado sin mutar pruebas originales.',
-            recreatedWorld: existingWorld.recreatedWorld,
-            playerProjection: publicView.playerProjection,
-            worldState: publicView,
-            manifestSha256: existingWorld.manifest.manifestSha256,
-            manifestSchema: SUBROOT_MANIFEST_SCHEMA,
-            enginesUsed: existingWorld.recreatedWorld.enginesUsed || ['sealed-world-reuse'],
+          manifestSchema: SUBROOT_MANIFEST_SCHEMA,
+          enginesUsed: existingWorld.recreatedWorld.enginesUsed || ['sealed-world-reuse'],
+          alawiseLiterary: {
+            active: reusedAlawise.active,
+            manifestSha256: reusedAlawise.manifestSha256,
+            bundleVersion: reusedAlawise.bundleVersion,
+            profileId: reusedAlawise.profileId,
+            discipline: reusedAlawise.discipline,
+            presetLabel: reusedAlawise.preset?.label || null,
+            discourse: reusedAlawise.preset?.discourse || null,
+            learningObjectives: reusedAlawise.preset?.learningObjectives || [],
+            fictionalExercise: reusedAlawise.preset?.fictionalExercise || null,
+            languagePolicy: reusedAlawise.languagePolicy,
+            autoTranslationEnabled: reusedAlawise.autoTranslationEnabled,
+            externalNetworkCalls: reusedAlawise.externalNetworkCalls,
+            chars: reusedAlawise.chars,
+            maxCharsBudget: reusedAlawise.maxCharsBudget,
+            revealStage: reusedRevealStage,
+            withheldHiddenReferencesCount: reusedAlawise.withheldHiddenReferencesCount,
+            citations: reusedAlawise.hits,
           },
-        });
-        return;
-      }
+        },
+      });
+      return;
     }
 
     const ownerWorldKey = rawTeamId ? `team:${rawTeamId}` : `solo:${rawSessionId}`;

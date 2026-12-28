@@ -879,10 +879,17 @@ describe('5. Integración real del servidor narrativo (/api/reinvent-scene-v3)',
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
-      const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
+      const accResp = await fetch(`${base}/api/world/accredit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: 'sess-acc-51', profileId: 'systems' }),
+      });
+      const acc = (await accResp.json()) as { worldToken: string };
+      const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
         body: JSON.stringify({
+          sessionId: 'sess-acc-51',
           engine: 'gemma_local',
           profileId: 'systems',
           cwd: '/subroot',
@@ -954,10 +961,17 @@ describe('5. Integración real del servidor narrativo (/api/reinvent-scene-v3)',
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
-      const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
+      const accResp = await fetch(`${base}/api/world/accredit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: 'sess-acc-52', profileId: 'data' }),
+      });
+      const acc = (await accResp.json()) as { worldToken: string };
+      const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
         body: JSON.stringify({
+          sessionId: 'sess-acc-52',
           engine: 'gemma_local',
           profileId: 'data',
           cwd: '/subroot',

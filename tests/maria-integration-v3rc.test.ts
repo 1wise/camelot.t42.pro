@@ -289,11 +289,12 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const plat = (await pRes.json()) as Record<string, unknown>;
 
       assert.equal(health.ok, true);
-      assert.equal(health.version, '3.0.0-rc.1');
-      assert.equal(health.buildId, 't42-v3.0-rc.1-2026-12-27');
+      assert.equal(health.version, '3.0.0-rc.2');
+      assert.equal(health.buildId, 't42-v3.0-rc.2-2026-12-27');
       assert.equal(health.storyEngine, 'local_gpt_oss');
       assert.equal(health.analyticalEngine, 'local_gemma');
       assert.equal(health.labyrinthEngine, 'local_deepseek');
+      assert.equal(health.miniyoRagTier, 'otros');
       assert.equal(health.nativeSshImplemented, false);
 
       const puckRag = health.puckRag as Record<string, unknown>;
@@ -305,9 +306,15 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const top144 = health.top144Catalogs as Record<string, unknown>;
       assert.equal(top144.loaded, true);
 
+      const alawiseCorpus = health.alawiseCorpus as Record<string, unknown>;
+      assert.equal(alawiseCorpus.schema, 'alawise-openminds-rag-bundle-v1');
+      assert.equal(alawiseCorpus.languagePolicy, 'original_edition_no_auto_translation');
+      assert.equal(alawiseCorpus.autoTranslationEnabled, false);
+
       assert.equal(plat.storyEngine, 'local_gpt_oss');
+      assert.equal(plat.miniyoRagTier, 'otros');
       assert.equal(plat.nativeSshImplemented, false);
-      assert.equal(plat.buildId, 't42-v3.0-rc.1-2026-12-27');
+      assert.equal(plat.buildId, 't42-v3.0-rc.2-2026-12-27');
 
       const serialized = JSON.stringify({ health, plat });
       assert.equal(/BEGIN OPENSSH PRIVATE KEY|BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}/.test(serialized), false);
@@ -840,6 +847,22 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
         body: JSON.stringify({ sessionId: 'sess-w04-owner', trainingProfile: 'systems', engine: 'gemma_local' }),
       });
       assert.equal(intruderReinvent.status, 403);
+
+      // Bloqueante W04 endurecido: también rechazar con 403 cuando la partida TODAVÍA NO EXISTE (0 llamadas a modelos)
+      const ghostForge = await fetch(`${srv.baseUrl}/api/labyrinth-transition/forge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: 'sess-w04-inexistente', trainingProfile: 'systems', engine: 'gemma_local' }),
+      });
+      assert.equal(ghostForge.status, 403);
+
+      const ghostReinvent = await fetch(`${srv.baseUrl}/api/reinvent-scene-v3`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: 'sess-w04-inexistente', trainingProfile: 'systems', engine: 'gemma_local' }),
+      });
+      assert.equal(ghostReinvent.status, 403);
+
       assert.equal(puckMock.hits, 0, 'Rechazo 403 debe ocurrir antes de invocar cualquier modelo');
     } finally {
       await srv.close();

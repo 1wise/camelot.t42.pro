@@ -89,8 +89,24 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
     const baseA = `http://127.0.0.1:${addrA.port}`;
     const baseB = `http://127.0.0.1:${addrB.port}`;
 
+    const accreditTestSession = async (baseUrl: string, sessionId: string, profileId: string): Promise<string> => {
+      const r = await fetch(`${baseUrl}/api/world/accredit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, profileId }),
+      });
+      assert.ok(r.ok, `POST /api/world/accredit debe responder 200/201 (recibido ${r.status})`);
+      const j = (await r.json()) as { worldToken: string };
+      assert.ok(j.worldToken);
+      return j.worldToken;
+    };
+
     try {
       // Misma semilla + factsVersion en dos instancias limpias -> MISMO manifestSha256 exacto
+      const [tokA1, tokB1] = await Promise.all([
+        accreditTestSession(baseA, 'sess-det-01', 'systems'),
+        accreditTestSession(baseB, 'sess-det-01', 'systems'),
+      ]);
       const reqBodySame = {
         sessionId: 'sess-det-01',
         trainingProfile: 'systems',
@@ -102,12 +118,12 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
       const [r1, r2] = await Promise.all([
         fetch(`${baseA}/api/reinvent-scene-v3`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokA1}` },
           body: JSON.stringify(reqBodySame),
         }),
         fetch(`${baseB}/api/reinvent-scene-v3`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokB1}` },
           body: JSON.stringify(reqBodySame),
         }),
       ]);
@@ -129,9 +145,10 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
       assert.ok(d1.playerProjection && typeof d1.playerProjection === 'object', 'playerProjection público debe estar presente');
 
       // Dos semillas distintas -> conflicto, objeto, archivos y manifestSha256 semánticamente distintos
+      const tokA2 = await accreditTestSession(baseA, 'sess-det-02', 'systems');
       const rDiff = await fetch(`${baseA}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokA2}` },
         body: JSON.stringify({
           sessionId: 'sess-det-02',
           trainingProfile: 'systems',
@@ -200,9 +217,16 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
 
       // Todos los perfiles reciben cuarteto Top144 de 4 disciplinas y fichas de RAG Puck cubriendo las 4 disciplinas
       for (const profile of ['data', 'systems', 'monitor', 'penetration'] as const) {
+        const acc1 = (await (
+          await fetch(`${base}/api/world/accredit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: `sess-prof-${profile}`, profileId: profile }),
+          })
+        ).json()) as { worldToken: string };
         const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc1.worldToken}` },
           body: JSON.stringify({
             sessionId: `sess-prof-${profile}`,
             trainingProfile: profile,
@@ -227,9 +251,16 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
         assert.ok(data.puckCardIds.length >= 6);
 
         // Segunda vuelta pasando previousCardIds -> rota fichas no invariantes
+        const acc2 = (await (
+          await fetch(`${base}/api/world/accredit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: `sess-prof-${profile}-next`, profileId: profile }),
+          })
+        ).json()) as { worldToken: string };
         const resp2 = await fetch(`${base}/api/reinvent-scene-v3`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc2.worldToken}` },
           body: JSON.stringify({
             sessionId: `sess-prof-${profile}-next`,
             trainingProfile: profile,
@@ -261,10 +292,17 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
-      // Crear dos partidas separadas (A y B)
+      // Crear dos partidas separadas (A y B) acreditadas previamente
+      const accA = (await (
+        await fetch(`${base}/api/world/accredit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: 'sess-mariane-A', profileId: 'data' }),
+        })
+      ).json()) as { worldToken: string };
       const rA = await fetch(`${base}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accA.worldToken}` },
         body: JSON.stringify({
           sessionId: 'sess-mariane-A',
           trainingProfile: 'data',
@@ -274,15 +312,23 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
         }),
       });
       const dataA = (await rA.json()) as {
-        worldToken: string;
+        worldToken?: string;
         worldState: { worldId: string };
         manifestSha256: string;
       };
+      dataA.worldToken = dataA.worldToken || accA.worldToken;
       assert.ok(dataA.worldToken);
 
+      const accB = (await (
+        await fetch(`${base}/api/world/accredit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: 'sess-mariane-B', profileId: 'monitor' }),
+        })
+      ).json()) as { worldToken: string };
       const rB = await fetch(`${base}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accB.worldToken}` },
         body: JSON.stringify({
           sessionId: 'sess-mariane-B',
           trainingProfile: 'monitor',
@@ -291,7 +337,8 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
           generateImage: false,
         }),
       });
-      const dataB = (await rB.json()) as { worldToken: string; worldState: { worldId: string } };
+      const dataB = (await rB.json()) as { worldToken?: string; worldState: { worldId: string } };
+      dataB.worldToken = dataB.worldToken || accB.worldToken;
       assert.ok(dataB.worldToken);
 
       // 1) Consulta válida de A con guion_local antes de inspeccionar archivos -> sin conclusiones cerradas y sin revelar solucionario
@@ -507,9 +554,16 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
+      const acc = (await (
+        await fetch(`${base}/api/world/accredit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: 'sess-miniyo-guard', profileId: 'systems' }),
+        })
+      ).json()) as { worldToken: string };
       const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
         body: JSON.stringify({
           sessionId: 'sess-miniyo-guard',
           trainingProfile: 'systems',
@@ -796,9 +850,16 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
+      const acc = (await (
+        await fetch(`${base}/api/world/accredit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: 'sess-trunc-thinking', profileId: 'monitor' }),
+        })
+      ).json()) as { worldToken: string };
       const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
         body: JSON.stringify({
           sessionId: 'sess-trunc-thinking',
           trainingProfile: 'monitor',

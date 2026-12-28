@@ -8,8 +8,8 @@
 
   "plataforma": {
     "_comentario": "Indica que plataforma esta sirviendo este nodo. Valores validos: 'excalibur_web' (servidor Excalibur principal) o 'ovh_baremetal' (nodo bare-metal Camelot en OVH BHS2 Canada Este, Fedora 45, KVM/QEMU sobre HDD sin Docker).",
-    "version": "3.0.0-rc.1",
-    "releaseTag": "v3.0-rc.1-maria",
+    "version": "3.0.0-rc.2",
+    "releaseTag": "v3.0-rc.2-alawise",
     "modoActivo": "excalibur_web",
     "_comentario_etiqueta": "Nombre interno de esta maquina que aparecera en /api/health (ej: 'excalibur' o 'camelot-ovh-bhs').",
     "etiquetaServidor": "excalibur",
