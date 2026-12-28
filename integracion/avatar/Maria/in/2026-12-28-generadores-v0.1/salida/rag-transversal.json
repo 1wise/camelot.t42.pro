@@ -1,0 +1,29 @@
+{
+  "formato": "fox-guild.trending-rag.v1",
+  "id": "rag-transversal",
+  "atlasRevision": "81df00ca87cc54decaca58a013abca5211271adc",
+  "fecha": "2026-12-28",
+  "total": 2,
+  "entradas": [
+    {
+      "id": "trans-crit-001-linux-001",
+      "codigos": ["CRIT-001", "LINUX-001"],
+      "patron": "Cruce formativo alerta + mantenimiento",
+      "disciplinas": ["datos", "sistemas"],
+      "estado": "inferido",
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0",
+      "ambito": "ficticio-formativo"
+    },
+    {
+      "id": "trans-crit-037-linux-037",
+      "codigos": ["CRIT-037", "LINUX-037"],
+      "patron": "Cruce formativo alerta + mantenimiento",
+      "disciplinas": ["datos", "sistemas"],
+      "estado": "inferido",
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0",
+      "ambito": "ficticio-formativo"
+    }
+  ]
+}
