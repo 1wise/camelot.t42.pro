@@ -715,6 +715,7 @@ export interface MarianeConsultResponse {
     heading: string;
     licenseSpdx: string;
   }>;
+  alawiseRag?: { status: 'disabled' | 'unavailable' | 'empty' | 'retrieved'; corpusVersion: string | null; profile: string; profileVersion: string | null; fragments: number };
   competingHypotheses: string[];
   nextVerificationCheck: string;
   unknowns: string[];

@@ -51,6 +51,7 @@ import {
   validatePuckDraftAgainstWorldPlan,
   type MarianeConsultResponse,
 } from './src/server/engineRolePolicy.ts';
+import { AlaWiseRagClient } from './src/server/alawiseRagClient.ts';
 import { buildMinimalPuckSceneInput } from './src/engine/portableArtifacts.ts';
 import {
   TOP144_ALERTS_ASSET_URL,
@@ -667,9 +668,11 @@ export interface CreateT42AppOptions {
   localLlmBaseUrlsOverride?: Partial<Record<ExcaliburLocalModelId, string>>;
   localLlmTimeoutMsOverride?: number;
   privateStateDirOverride?: string;
+  alawiseRagClientOverride?: AlaWiseRagClient;
 }
 
 export async function createT42ExpressApp(options?: CreateT42AppOptions): Promise<express.Express> {
+  const alawiseRag = options?.alawiseRagClientOverride ?? AlaWiseRagClient.fromEnvironment();
   const despachoPrivateStore = options?.privateStateDirOverride
     ? new DespachoPrivateStore(options.privateStateDirOverride)
     : defaultDespachoPrivateStore;
@@ -883,7 +886,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     };
   };
 
-  const BUILD_ID = 't42-v3.0-rc.1-2026-12-27';
+  const BUILD_ID = 't42-v3.0-rc.1-alawise-2026-12-28';
 
   app.get('/api/health', async (req, res) => {
     const ragStatus = ragStore.getStatus();
@@ -958,6 +961,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       labyrinthEngine: 'local_deepseek',
       narrativeFinalOnlyPatch: 'T42-3.0-rc-final-only',
       puckRag: puckEditorialHealth,
+      alawiseRag: alawiseRag.configuration(),
       top144Catalogs: top144Health,
       rag: {
         puckCards: puckEditorialHealth.cardsCount,
@@ -1760,6 +1764,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       return;
     }
 
+    const alawiseAnalyticalRag = await alawiseRag.retrieve(resolveTrainingProfile(record.profileId), 'mariane_analysis');
     const marianeSpec = getConfiguredExcaliburModelSpec('local_gemma');
     const sysPrompt = `Protocolo T42 v3 · Eres Mariane (Gemma 3 12B · :17001 · Data mining, triaje, cotejo y resolución con el jugador).
 REGLAS ESTRICTAS:
@@ -1771,6 +1776,7 @@ REGLAS ESTRICTAS:
 
     const userPrompt = [
       analyticalRag.promptBlock || '',
+      alawiseAnalyticalRag.promptBlock,
       `EXPEDIENTE_OBSERVADO: worldId=${record.worldId} expedienteId=${record.expedienteId} rev=${record.journeyRevision}`,
       `HECHOS_OBSERVADOS (${observedFactsList.length}):`,
       ...(observedFactsList.length > 0
@@ -1859,6 +1865,7 @@ REGLAS ESTRICTAS:
       canConcludeFromEvidence,
       message: resolved.value.message,
       promptQuestion: resolved.value.promptQuestion,
+      alawiseRag: alawiseAnalyticalRag.receipt,
       source: resolved.usedLocalFallback ? 'guion_local' : 'local_gemma',
       usedLocalFallback: resolved.usedLocalFallback,
       ...(resolved.fallbackReason ? { fallbackReason: resolved.fallbackReason } : {}),
@@ -6383,6 +6390,10 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
           ? unifiedWorldStore.getRecord(rawSessionId, rawTeamId)
           : null;
 
+      if ((IS_BAREMETAL_PLATFORM || alawiseRag.configuration().enabled) && !existingRecordForSeed) {
+        return { ok: false, status: 403, error: 'Acredita primero la partida antes de consultar AlaWise o forjar.', canSwitchToLocal: false };
+      }
+
       // Seguridad W04: si ya existe un mundo para ese sessionId/teamId, exigir acreditación válida ANTES de invocar ningún modelo
       if (existingRecordForSeed) {
         const verifiedExisting = unifiedWorldStore.verifyMemberAccess({
@@ -6659,10 +6670,15 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       let puckDraftRaw: Record<string, unknown> = {};
       let miniyoLabRaw: Record<string, unknown> = {};
 
+      const alawiseNarrativeRag = engine === 'gemma_local' && existingRecordForSeed
+        ? await alawiseRag.retrieve(profileId, 'puck_narrative')
+        : null;
+
       // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + lore histórico + resumen ficticio acotado
       const puckUserPrompt = [
         puckEditorialRag.block,
         ...(puckHistoricalLoreRag.block ? [puckHistoricalLoreRag.block] : []),
+        ...(alawiseNarrativeRag?.promptBlock ? [alawiseNarrativeRag.promptBlock] : []),
         sharedContext,
       ].join('\n\n');
 
@@ -7346,6 +7362,7 @@ Devuelve SOLO JSON válido en español:
             extraDataKeys,
           },
           ragStats: {
+            alawise: alawiseNarrativeRag?.receipt ?? { status: 'not_requested', fragments: 0, corpusVersion: null },
             puck: {
               cardsUsed: puckEditorialRag.cardIds.length,
               cardIds: puckEditorialRag.cardIds,
@@ -7487,8 +7504,11 @@ Devuelve SOLO JSON válido en español:
       return;
     }
 
-    await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
-    const existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId);
+    let existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId);
+    if ((IS_BAREMETAL_PLATFORM || alawiseRag.configuration().enabled) && !existingWorld) {
+      res.status(403).json({ ok: false, reason: 'world_not_accredited', error: 'Acredita primero la partida antes de forjar.' });
+      return;
+    }
 
     // 1. Verificar pertenencia en servidor ANTES de iniciar cualquier trabajo o revelar datos (W04)
     if (existingWorld) {
@@ -7505,6 +7525,9 @@ Devuelve SOLO JSON válido en español:
         });
         return;
       }
+
+      await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
+      existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId) ?? existingWorld;
 
       // 2. Idempotencia (W01/W02/W07): si ya existe un expediente sellado para esta jornada y NO se pidió avance autorizado,
       // devolver/reutilizar el expediente sellado sin invocar a ningún modelo (0 llamadas nuevas a Puck/Miniyo/Mariane)
