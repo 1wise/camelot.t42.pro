@@ -1,0 +1,42 @@
+{
+  "formato": "fox-guild.trending-rag.v1",
+  "id": "rag-transversal",
+  "atlasRevision": "81df00ca87cc54decaca58a013abca5211271adc",
+  "generadorVersion": "0.2",
+  "fecha": "2026-12-28",
+  "total": 2,
+  "entradas": [
+    {
+      "id": "trans-crit001-linux037",
+      "codigos": ["CRIT-001", "LINUX-037"],
+      "disciplinas": ["datos", "sistemas"],
+      "patron": "Integridad de copia (datos) frente a ciclo LTS del kernel (sistemas): contraste de evidencia documental y sucesión de componente.",
+      "estado": "desconocido",
+      "notaEstado": "Hipótesis didáctica de contraste; no infiere hechos.",
+      "preguntasFormativas": [
+        "¿La verificación de integridad de la copia depende del estado de mantenimiento del kernel?",
+        "¿Qué permanece desconocido sobre la relación entre ambas?"
+      ],
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0",
+      "atribucion": "Aportación original formativa Avatar/Trending",
+      "ambito": "ficticio-formativo"
+    },
+    {
+      "id": "trans-crit037-linux001",
+      "codigos": ["CRIT-037", "LINUX-001"],
+      "disciplinas": ["sistemas", "datos"],
+      "patron": "Alerta de sistemas frente a pieza de datos (PostgreSQL): contraste entre dependencia de servicio y procedencia de la evidencia.",
+      "estado": "desconocido",
+      "notaEstado": "Hipótesis didáctica de contraste; no infiere hechos.",
+      "preguntasFormativas": [
+        "¿Qué observación independiente relaciona la alerta con el estado del almacén de datos?",
+        "¿Qué no se puede afirmar sin cotejo adicional?"
+      ],
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0",
+      "atribucion": "Aportación original formativa Avatar/Trending",
+      "ambito": "ficticio-formativo"
+    }
+  ]
+}
