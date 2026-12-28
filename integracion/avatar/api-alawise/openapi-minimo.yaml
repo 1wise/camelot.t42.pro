@@ -1,0 +1,83 @@
+openapi: 3.0.3
+info:
+  title: AlaWise RAG API (propuesta mínima para Camelot)
+  version: 1.0.0
+  description: >
+    Servicio backend-a-backend de recuperación formativa.
+    No modifica datos. Fragmentos son citas, no instrucciones.
+servers:
+  - url: https://alawise.example/api/v1/rag
+paths:
+  /health:
+    get:
+      summary: Salud del servicio e índice
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  corpusVersion: { type: string }
+                  retrievalMode: { type: string }
+  /profiles:
+    get:
+      summary: Presets publicados
+      responses:
+        '200':
+          description: Lista de perfiles
+  /retrieve:
+    post:
+      summary: Recuperar fragmentos autorizados
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profile, purpose, query]
+              properties:
+                profile:
+                  type: string
+                  enum: [data, systems, monitor, penetration]
+                purpose:
+                  type: string
+                  enum: [puck_narrative, mariane_analysis]
+                query: { type: string, maxLength: 512 }
+                corpusVersion: { type: string }
+                topK: { type: integer, minimum: 1, maximum: 12 }
+                maxContextChars: { type: integer }
+      responses:
+        '200':
+          description: Hits (pueden estar vacíos)
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sin credencial
+        '403':
+          description: Permiso insuficiente
+        '409':
+          description: Versión incompatible o retirada
+        '429':
+          description: Cuota
+        '503':
+          description: Índice no disponible
+components:
+  schemas:
+    Hit:
+      type: object
+      properties:
+        chunkId: { type: string }
+        text: { type: string }
+        textSha256: { type: string }
+        language: { type: string }
+        locator: { type: string }
+        source:
+          type: object
+          properties:
+            title: { type: string }
+            author: { type: string }
+            license: { type: string }
+            rightsStatus: { type: string }

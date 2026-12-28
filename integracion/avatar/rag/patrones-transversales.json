@@ -1,0 +1,26 @@
+{
+  "formato": "fox-guild.trending-rag.v1",
+  "descripcion": "Patrones transversales formativos del Atlas. Propuesta de Trending.",
+  "fecha": "2026-12-28",
+  "atlasRevision": "81df00ca87cc54decaca58a013abca5211271adc",
+  "entradas": [
+    {
+      "id": "trending-001",
+      "patron": "Copia no verificada + servicio sin redundancia",
+      "disciplinas": ["datos", "sistemas"],
+      "codigosReferencia": ["CRIT-001"],
+      "estado": "observado",
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0"
+    },
+    {
+      "id": "trending-002",
+      "patron": "Métrica sin umbral + retención insuficiente",
+      "disciplinas": ["monitorizacion", "datos"],
+      "codigosReferencia": [],
+      "estado": "inferido",
+      "canalMantenimiento": null,
+      "licencia": "CC BY 4.0"
+    }
+  ]
+}
