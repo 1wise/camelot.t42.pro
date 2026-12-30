@@ -28,7 +28,7 @@ lab=$(systemctl show "$labsvc" -p WorkingDirectory --value)
 for f in "$key" "$foxdrop" "$labdrop" "$fox/fox_crawler/labyrinth_rag.py" "$fox/tests/test_labyrinth_rag.py" "$lab/src/server/foxRagClient.ts" "$lab/tests/fox-rag-client.test.ts"; do
  [[ ! -e "$f" ]] || { echo "Ya existe $f; no se modifica." >&2; exit 1; }
 done
-stage=$(mktemp -d);trap 'rm -rf "$stage"' EXIT
+stage=$(mktemp -d /opt/t42-labyrinth/.fox-rag-preflight.XXXXXX);trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/fox" "$stage/lab"
 cp -a "$fox"/{fox_crawler,data,dist,tests,simulate.py,cobertura.py,library_import.py,fox_rag.py,model_web.py} "$stage/fox/"
 for f in "${foxfiles[@]}" labyrinth_rag.py; do install -m644 "$src/$f" "$stage/fox/fox_crawler/$f"; done

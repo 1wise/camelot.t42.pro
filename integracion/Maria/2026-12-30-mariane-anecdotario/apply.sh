@@ -20,7 +20,7 @@ lab=$(systemctl show "$svc" -p WorkingDirectory --value)
 files=(server.ts src/server/alawiseRagClient.ts src/server/foxRagClient.ts src/components/FoxGuidePanel.tsx src/components/Phase2GoView.tsx tests/maria-integration-v3rc.test.ts)
 new=(src/server/marianeAnecdote.ts src/components/MarianeAnecdotePanel.tsx tests/mariane-anecdote.test.ts)
 for f in "${new[@]}"; do [[ ! -e "$lab/$f" ]]; done
-stage=$(mktemp -d);trap 'rm -rf "$stage"' EXIT
+stage=$(mktemp -d /opt/t42-labyrinth/.mariane-preflight.XXXXXX);trap 'rm -rf "$stage"' EXIT
 rsync -a --exclude=node_modules --exclude=.git --exclude=.env --exclude='.env.local' --exclude='.env.production' --exclude='.env.production.local' --exclude=dist --exclude=private-state "$lab/" "$stage/"
 ln -s "$lab/node_modules" "$stage/node_modules"
 git -C "$stage" apply --check "$src/anecdotario.patch"
