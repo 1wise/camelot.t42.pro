@@ -1,3 +1,4 @@
+import { displayNarrativeText, displayNarrativeParagraphs } from './narrativeMarkers';
 import { STORY_BLUEPRINT } from '../data/storyBlueprint';
 import type {
   ChapterMeta,
@@ -66,11 +67,11 @@ function compileNode(
     spec.chapter && roomOverride
       ? {
           ...spec.chapter,
-          title: roomOverride.title?.trim() || spec.chapter.title,
-          epigraph: roomOverride.epigraph?.trim() || spec.chapter.epigraph,
+          title: displayNarrativeText(roomOverride.title || '') || spec.chapter.title,
+          epigraph: displayNarrativeText(roomOverride.epigraph || '') || spec.chapter.epigraph,
           narrative:
             Array.isArray(roomOverride.narrative) && roomOverride.narrative.length > 0
-              ? roomOverride.narrative
+              ? displayNarrativeParagraphs(roomOverride.narrative, spec.chapter.narrative)
               : spec.chapter.narrative,
           workRef: `${spec.chapter.workRef} · Edición #${recreatedWorld!.editionNumber}`,
         }
@@ -165,11 +166,11 @@ export function buildVfsForPhase(
   const baseRootChapter: ChapterMeta = rootOverride
     ? {
         ...STORY_BLUEPRINT.rootChapter,
-        title: rootOverride.title?.trim() || STORY_BLUEPRINT.rootChapter.title,
-        epigraph: rootOverride.epigraph?.trim() || STORY_BLUEPRINT.rootChapter.epigraph,
+        title: displayNarrativeText(rootOverride.title || '') || STORY_BLUEPRINT.rootChapter.title,
+        epigraph: displayNarrativeText(rootOverride.epigraph || '') || STORY_BLUEPRINT.rootChapter.epigraph,
         narrative:
           Array.isArray(rootOverride.narrative) && rootOverride.narrative.length > 0
-            ? rootOverride.narrative
+            ? displayNarrativeParagraphs(rootOverride.narrative, STORY_BLUEPRINT.rootChapter.narrative)
             : STORY_BLUEPRINT.rootChapter.narrative,
         workRef: `Edición #${recreatedWorld!.editionNumber} · ${recreatedWorld!.profileId.toUpperCase()}`,
       }

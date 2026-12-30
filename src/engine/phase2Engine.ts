@@ -1,3 +1,4 @@
+import { normalizeTrainingCommand } from './trainingCommandLexicon';
 import treeElReciboData from '../../trees/library/el-recibo-que-falta.json';
 import treeFloodRawData from '../story/trees/ntp-flood-embebido.tree.json';
 import imagesManifestData from '../../assets/library/images_manifest.json';
@@ -850,7 +851,7 @@ export const VERIFIED_EXCALIBUR_ROUTES: Record<
   Mariane: {
     provider: 'local_gemma',
     route: 'http://127.0.10.1:17001/v1 (llama-gemma.service)',
-    task: 'Data mining, triaje, cotejo y resolución con el jugador sobre hechos observados (3-RAG analítico)',
+    task: 'Orientación formativa y cotejo con el jugador sobre hechos observados (3-RAG analítico)',
     model: 'gemma-3-12b-it-Q4_K_M.gguf',
   },
   'Miniyo.v2': {
@@ -3128,7 +3129,7 @@ export function syncLabCommandIntoPhase2Session(
     ? { ...extraTrees, [state.activeTreeSnapshot.id]: state.activeTreeSnapshot }
     : extraTrees;
   const tree = getTreeById(state.treeId, mergedTrees);
-  const rawCmd = input.command.trim();
+  const rawCmd = normalizeTrainingCommand(input.command).trim();
   const lower = rawCmd.toLowerCase();
   const discovered: string[] = [];
 

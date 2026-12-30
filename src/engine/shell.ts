@@ -1,3 +1,4 @@
+import { TRAINING_COMMAND_ALIASES, normalizeTrainingCommand, formatTrainingVocabulary, completeTrainingPrefix } from './trainingCommandLexicon';
 import { STORY_BLUEPRINT } from '../data/storyBlueprint';
 import type { GameState, TerminalEntry } from '../types/game';
 import {
@@ -21,6 +22,7 @@ export interface ShellExecutionResult {
 }
 
 const KNOWN_COMMANDS = [
+  ...Object.keys(TRAINING_COMMAND_ALIASES),
   'ls',
   '\\ls',
   'cd',
@@ -81,9 +83,7 @@ export function getTabCompletions(
   });
 
   if (!trimmedStart.includes(' ')) {
-    const matches = KNOWN_COMMANDS.filter((c) => c.startsWith(trimmedStart));
-    if (matches.length === 1) return { completed: `${matches[0]} `, candidates: matches };
-    return { completed: input, candidates: matches };
+    return completeTrainingPrefix(input, KNOWN_COMMANDS);
   }
 
   const parts = trimmedStart.split(/\s+/);
@@ -265,6 +265,7 @@ function executeShellCommandCore(rawCommand: string, state: GameState): ShellExe
         'system',
         [
           'Comandos disponibles en /subroot (BusyBox ash · bebe):',
+          formatTrainingVocabulary(),
           '  ls / \\ls -la         -> Listar ramas (\\ls evita el alias ocultador)',
           '  cd <carpeta>         -> Entrar en una rama (usa [Tab] para autocompletar)',
           '  cat <archivo>        -> Leer un registro o nota fechada (-1 op)',
@@ -799,8 +800,14 @@ function executeShellCommandCore(rawCommand: string, state: GameState): ShellExe
  * actualiza folio_vivo.txt, inscribe la jugada en Tomo II/III y ajusta el perfil del jugador.
  */
 export function executeShellCommand(rawCommand: string, state: GameState): ShellExecutionResult {
-  const result = executeShellCommandCore(rawCommand, state);
-  const trimmed = rawCommand.trim();
+  const canonical = normalizeTrainingCommand(rawCommand);
+  const result = executeShellCommandCore(canonical, state);
+  if (canonical !== rawCommand && result.entries[0]?.type === 'command') {
+    result.entries[0] = { ...result.entries[0], text: rawCommand.trim() };
+    result.entries.splice(1, 0, mkEntry('system', `Unix: ${canonical.trim()}`));
+  }
+  if (canonical.trim() === 'alias') result.entries.push(mkEntry('system', formatTrainingVocabulary()));
+  const trimmed = canonical.trim();
   const firstToken = trimmed.split(/\s+/)[0]?.toLowerCase() ?? '';
 
   if (

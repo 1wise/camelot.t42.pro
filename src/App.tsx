@@ -1,3 +1,4 @@
+import { normalizeTrainingCommand } from './engine/trainingCommandLexicon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, Clock, ExternalLink, RotateCcw, Shield, Users } from 'lucide-react';
 import { ConfrontationView } from './components/ConfrontationView';
@@ -515,6 +516,9 @@ export function App() {
   const [worldToken, setWorldToken] = useState<string | null>(null);
   const worldTokenRef = useRef<string | null>(null);
   const accreditedWorldKeyRef = useRef<string | null>(null);
+  const accreditationInFlight = useRef(new Map<string, Promise<string | null>>());
+  const currentWorldScope = useRef('');
+  currentWorldScope.current = `${state.sessionId}::${activeSquad?.teamId || ''}`;
 
   const setInMemoryWorldToken = useCallback((token: string | null) => {
     worldTokenRef.current = token;
@@ -546,37 +550,39 @@ export function App() {
       const scopeKey = `${sessionId}::${teamId || ''}`;
       const existingToken = accreditedWorldKeyRef.current === scopeKey ? worldTokenRef.current : null;
       if (existingToken) return existingToken;
-      try {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (worldTokenRef.current && accreditedWorldKeyRef.current === scopeKey) {
-          headers.Authorization = `Bearer ${worldTokenRef.current}`;
+      const pending = accreditationInFlight.current.get(scopeKey);
+      if (pending) return pending;
+      const attempt = (async (): Promise<string | null> => {
+        try {
+          const res = await fetch('/api/world/accredit', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sessionId,
+              teamId: teamId || undefined,
+              branch: state.trainingProfile,
+              journeyRevision: state.expedition.dayNumber,
+            }),
+          });
+          const data = await res.json() as { ok?: boolean; worldToken?: string; reason?: string; world?: { accreditedEvidenceIds?: string[] } };
+          if (currentWorldScope.current !== scopeKey) return null;
+          if (res.ok && data.ok && data.worldToken) {
+            accreditedWorldKeyRef.current = scopeKey;
+            setInMemoryWorldToken(data.worldToken);
+            mergeServerAccreditedProofs(data.world?.accreditedEvidenceIds);
+            return data.worldToken;
+          }
+          if (data.reason === 'world_membership_required') setFoxError('Esta partida pertenece a una sesión anterior cuya credencial no está disponible. Conserva tu libro de Fox y usa Reiniciar saga para abrir una partida nueva.');
+        } catch {
+          // Offline / server unavailable: keep playing without crashing UI.
         }
-        const res = await fetch('/api/world/accredit', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            sessionId,
-            teamId: teamId || undefined,
-            profileId: state.trainingProfile,
-            journeyRevision: state.expedition.dayNumber,
-          }),
-        });
-        if (!res.ok) return null;
-        const data = (await res.json()) as {
-          ok?: boolean;
-          worldToken?: string;
-          world?: { accreditedEvidenceIds?: string[] };
-        };
-        if (data?.ok && data.worldToken) {
-          accreditedWorldKeyRef.current = scopeKey;
-          setInMemoryWorldToken(data.worldToken);
-          mergeServerAccreditedProofs(data.world?.accreditedEvidenceIds);
-          return data.worldToken;
-        }
-      } catch {
-        // Offline / server unavailable: keep playing without crashing UI
+        return null;
+      })();
+      accreditationInFlight.current.set(scopeKey, attempt);
+      try { return await attempt; } finally {
+        if (accreditationInFlight.current.get(scopeKey) === attempt) accreditationInFlight.current.delete(scopeKey);
       }
-      return null;
     },
     [mergeServerAccreditedProofs, setInMemoryWorldToken, state.expedition.dayNumber, state.trainingProfile],
   );
@@ -587,8 +593,8 @@ export function App() {
       accreditedWorldKeyRef.current = null;
       setInMemoryWorldToken(null);
     }
-    void ensureWorldAccredited(state.sessionId, activeSquad?.teamId);
-  }, [activeSquad?.teamId, ensureWorldAccredited, setInMemoryWorldToken, state.sessionId]);
+    if (state.foxAccess.verified) void ensureWorldAccredited(state.sessionId, activeSquad?.teamId);
+  }, [activeSquad?.teamId, ensureWorldAccredited, setInMemoryWorldToken, state.sessionId, state.foxAccess.verified]);
 
   const syncWebSubrootCotejo = useCallback(
     async (
@@ -1501,7 +1507,7 @@ export function App() {
     try {
       // Acreditación obligatoria ANTES de solicitar la forja (Sección 2.4)
       const activeToken =
-        (await ensureWorldAccredited(state.sessionId, activeSquad?.teamId)) || worldTokenRef.current;
+        await ensureWorldAccredited(state.sessionId, activeSquad?.teamId);
       if (transitionRunIdRef.current !== runId) return;
 
       const forgeHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -1954,7 +1960,7 @@ export function App() {
   // ── Fase II: Laberinto /subroot Shell Execution & Mariane paso a paso ───
   const handleRunCommand = (command: string) => {
     const result = executeShellCommand(command, state);
-    const autoTurn = buildAutoMarianePhase1Turn(command, result.nextState);
+    const autoTurn = buildAutoMarianePhase1Turn(normalizeTrainingCommand(command), result.nextState);
     setState({
       ...result.nextState,
       foxCompanion: {
@@ -1987,7 +1993,7 @@ export function App() {
         })
         .catch(() => undefined);
     }
-    const trimmedCmd = command.trim().toLowerCase();
+    const trimmedCmd = normalizeTrainingCommand(command).trim().toLowerCase();
     const isReadCommand =
       trimmedCmd.startsWith('cat ') ||
       trimmedCmd.startsWith('ver ') ||
@@ -2145,7 +2151,7 @@ export function App() {
 
     try {
       const activeToken =
-        (await ensureWorldAccredited(state.sessionId, activeSquad?.teamId)) || worldTokenRef.current;
+        await ensureWorldAccredited(state.sessionId, activeSquad?.teamId);
       // Paso 1: Puck (:17005) y Miniyo.v2 (:17003) forjan nueva jornada; Mariane (:17001) en espera bajo consulta
       const result = await postJsonSafe<ReinventResponse>(
         '/api/reinvent-scene-v3',

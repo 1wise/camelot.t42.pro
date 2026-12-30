@@ -59,7 +59,7 @@ const SAMPLE_QUERIES: Array<{
   hint: string;
 }> = [
   {
-    label: 'Triaje · ACH y sesgos',
+    label: 'Investigación humana · ACH y sesgos',
     mode: 'qwen_triage',
     incCor: 0,
     query: 'como aplicar ACH de Heuer y evitar sesgo de anclaje en triaje SEV-1',
@@ -185,7 +185,7 @@ export function DualRagEducationalSection() {
             Arquitectura 3-RAG · Directrices 1wise / AlaWise ({manifest?.version || '2026.12.1'}) · Compuerta Legal SPDX
           </p>
           <h2 id="dual-rag-edu-title" className="font-editorial text-2xl font-semibold text-[#f3eddc]">
-            4. Directrices de Triaje Humano, Formación Linux y Biblioteca Core Alawise (Mariane · Gemma 3 12B)
+            4. Directrices de Investigación humana, Formación Linux y Biblioteca Core Alawise (Mariane · Gemma 3 12B)
           </h2>
           <p className="text-sm leading-relaxed text-[#c6c8b6]">
             En <code className="text-[#f3eddc]">labyrinth.t42.pro</code>, Mariane (Gemma 3 12B en{' '}
@@ -220,7 +220,7 @@ export function DualRagEducationalSection() {
             <div className="flex items-center gap-2 text-[#e1be7a]">
               <Scale className="h-4 w-4 shrink-0" aria-hidden="true" />
               <h3 className="font-editorial text-lg font-semibold text-[#f3eddc]">
-                A. Triaje e Investigación Humana (<code>mariane_triage</code>)
+                A. Investigación humana y orientación (<code>mariane_triage</code>)
               </h3>
             </div>
             <span className="font-terminal text-[10px] text-[#c6c8b6]">T=0.7 · top_p=0.8 · think=false</span>
@@ -331,7 +331,7 @@ export function DualRagEducationalSection() {
               <p className="font-terminal text-[11px] font-semibold text-[#8ecae6]">Modo aislado + Contraste inc_cor=1</p>
               <p className="leading-relaxed">
                 Funciona aislado (<code>rag_crp=core</code>) o como capa transversal opcional (<code>inc_cor=1</code>) en
-                Triaje y Formación adjuntando hasta 2 <code>core_chunks</code> separados sin fusionar archivos{' '}
+                Investigación humana y formación adjuntando hasta 2 <code>core_chunks</code> separados sin fusionar archivos{' '}
                 <code>.db</code>.
               </p>
             </div>
@@ -388,7 +388,7 @@ export function DualRagEducationalSection() {
             </li>
             <li>
               <strong className="text-[#e1be7a]">Nunca <code>temperature: 0.0</code> en Mariane (Gemma 3 12B):</strong> mínimo{' '}
-              <code>0.1</code> en código; perfiles calibrados: Triaje (<code>0.7 / 0.8 / think=false</code>), Formación
+              <code>0.1</code> en código; perfiles calibrados: Investigación humana (<code>0.7 / 0.8 / think=false</code>), Formación
               (<code>0.6 / 0.95 / think=true</code>) y Core Alawise (<code>0.65 / 0.90 / think=true</code>).
             </li>
             <li>
@@ -418,7 +418,7 @@ export function DualRagEducationalSection() {
                   ragMode === 'qwen_triage' ? 'bg-[#e1be7a] text-[#141914]' : 'text-[#c6c8b6] hover:text-[#f3eddc]'
                 }`}
               >
-                Mariane Triaje
+                Mariane · Investigación humana
               </button>
               <button
                 type="button"

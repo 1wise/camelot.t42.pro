@@ -1,3 +1,4 @@
+import { ptyCommandBarInput } from '../engine/ptyCommandBar';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
@@ -177,14 +178,14 @@ export function CamelotWsTerminal({
 
   const releaseSlotOnServer = useCallback(
     (slotId: string | null) => {
-      if (!slotId) return;
+      if (!slotId || !worldToken) return;
       void fetch('/api/camelot/ssh-release', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${worldToken}` },
         body: JSON.stringify({ sessionId, teamId, slotId }),
       }).catch(() => undefined);
     },
-    [sessionId, teamId],
+    [sessionId, teamId, worldToken],
   );
 
   const clearSocket = useCallback((sendClose = true) => {
@@ -256,6 +257,11 @@ export function CamelotWsTerminal({
       return;
     }
 
+    if (!worldToken) {
+      setPhase('error');
+      setStatusMessage('Acredita la partida y forja el expediente antes de abrir la terminal.');
+      return;
+    }
     clearSocket(true);
     setPhase('requesting_grant');
     setConnectedSlotLabel(null);
@@ -289,7 +295,6 @@ export function CamelotWsTerminal({
           sessionId,
           teamId,
           vmId: selectedVmId,
-          recreatedWorld: recreatedWorld ?? null,
           journeyRevision,
           profileId,
           accessMode: 'ws_ssh',
@@ -447,7 +452,7 @@ export function CamelotWsTerminal({
 
   const handleTerminalKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (phase !== 'connected') return;
-    if (event.metaKey) return;
+    if (event.metaKey || (event.shiftKey && event.key === 'Tab')) return;
 
     if (event.ctrlKey) {
       const lower = event.key.toLowerCase();
@@ -502,7 +507,7 @@ export function CamelotWsTerminal({
 
   const handleSubmitCommandBar = () => {
     if (phase !== 'connected') return;
-    sendRawInput(`${commandInput}\r`);
+    sendRawInput(ptyCommandBarInput(commandInput, 'execute'));
     setCommandInput('');
   };
 
@@ -773,10 +778,17 @@ export function CamelotWsTerminal({
             type="text"
             value={commandInput}
             onChange={(e) => setCommandInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Tab' || e.shiftKey || phase !== 'connected') return;
+              e.preventDefault();
+              sendRawInput(ptyCommandBarInput(commandInput, 'complete'));
+              setCommandInput('');
+              terminalViewportRef.current?.focus();
+            }}
             disabled={phase !== 'connected'}
             placeholder={
               phase === 'connected'
-                ? 'Escribe un comando y pulsa Enter (o teclea directamente en la consola)...'
+                ? 'Escribe un comando · Enter ejecuta · TAB completa en la consola real...'
                 : 'Conecta primero con un pase autorizado para enviar comandos...'
             }
             className="flex-1 bg-transparent font-terminal text-xs text-[#E8E6E1] placeholder:text-[#66717C] focus:outline-none disabled:opacity-50"

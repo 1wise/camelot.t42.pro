@@ -879,17 +879,10 @@ describe('5. Integración real del servidor narrativo (/api/reinvent-scene-v3)',
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
-      const accResp = await fetch(`${base}/api/world/accredit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: 'sess-acc-51', profileId: 'systems' }),
-      });
-      const acc = (await accResp.json()) as { worldToken: string };
       const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          sessionId: 'sess-acc-51',
           engine: 'gemma_local',
           profileId: 'systems',
           cwd: '/subroot',
@@ -961,17 +954,10 @@ describe('5. Integración real del servidor narrativo (/api/reinvent-scene-v3)',
     const base = `http://127.0.0.1:${addr.port}`;
 
     try {
-      const accResp = await fetch(`${base}/api/world/accredit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: 'sess-acc-52', profileId: 'data' }),
-      });
-      const acc = (await accResp.json()) as { worldToken: string };
       const resp = await fetch(`${base}/api/reinvent-scene-v3`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          sessionId: 'sess-acc-52',
           engine: 'gemma_local',
           profileId: 'data',
           cwd: '/subroot',
@@ -1117,10 +1103,11 @@ describe('6. Progresión del Taller validada exclusivamente por estado de servid
       ).json()) as { serverSessionTallerAuthorized?: boolean };
       assert.equal(statusAfter.serverSessionTallerAuthorized, true);
 
+      const authorizedHeaders = await makeAuthorizedWorld(base,sid);
       // Ahora POST /api/camelot/ssh-grant autoriza Taller SIN depender de ningún booleano del navegador
       const grantResp = await fetch(`${base}/api/camelot/ssh-grant`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authorizedHeaders,
         body: JSON.stringify({ sessionId: sid, vmId: 'taller' }),
       });
       assert.equal(grantResp.status, 201);
@@ -1134,6 +1121,20 @@ describe('6. Progresión del Taller validada exclusivamente por estado de servid
     }
   });
 });
+
+async function makeAuthorizedWorld(base: string, sessionId: string) {
+  const acc = await fetch(`${base}/api/world/accredit`, {
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId})
+  });
+  assert.equal(acc.status,201);
+  const token=(await acc.json()).worldToken;
+  const headers={'Content-Type':'application/json',Authorization:`Bearer ${token}`};
+  const forge=await fetch(`${base}/api/reinvent-scene-v3`, {
+    method:'POST',headers,body:JSON.stringify({sessionId,engine:'guion_local',generateImage:false})
+  });
+  assert.equal(forge.status,200);
+  return headers;
+}
 
 // ============================================================================
 // 7. AUTORIDAD ÚNICA DE CICLO DE VIDA VM: CREACIÓN, REVOCACIÓN EN VM Y RESTAURACIÓN
@@ -1240,9 +1241,10 @@ describe('7. Autoridad única de ciclo de vida de VMs descartables (revocación 
 
     try {
       // 1) Partida 1 solicita grant -> reserva en la autoridad única
+      const auth1 = await makeAuthorizedWorld(appBase,'life-game-1');
       const g1Resp = await fetch(`${appBase}/api/camelot/ssh-grant`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: auth1,
         body: JSON.stringify({ sessionId: 'life-game-1', vmId: 'psicodelica' }),
       });
       assert.equal(g1Resp.status, 201);
@@ -1251,9 +1253,10 @@ describe('7. Autoridad única de ciclo de vida de VMs descartables (revocación 
       assert.equal(singleAuthority.getSlotState('psicodelica-01'), 'reserved');
 
       // 2) Partida 2 intenta reservar la misma VM mientras está reservada -> 409 desde la misma autoridad única
+      const auth2 = await makeAuthorizedWorld(appBase,'life-game-2');
       const g2Resp = await fetch(`${appBase}/api/camelot/ssh-grant`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: auth2,
         body: JSON.stringify({ sessionId: 'life-game-2', vmId: 'psicodelica' }),
       });
       assert.equal(g2Resp.status, 409);
@@ -1288,9 +1291,10 @@ describe('7. Autoridad única de ciclo de vida de VMs descartables (revocación 
 
       // 5) Si la restauración limpia falla, el slot entra en cuarentena (quarantined) y NO vuelve al pool
       failNextRestore = true;
+      const auth3 = await makeAuthorizedWorld(appBase,'life-game-3');
       const g3Resp = await fetch(`${appBase}/api/camelot/ssh-grant`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: auth3,
         body: JSON.stringify({ sessionId: 'life-game-3', vmId: 'psicodelica' }),
       });
       assert.equal(g3Resp.status, 201);
@@ -1312,9 +1316,10 @@ describe('7. Autoridad única de ciclo de vida de VMs descartables (revocación 
       assert.equal(vmAuthorizedKeys.size, 0, 'incluso si falla restore, la credencial en VM fue revocada');
 
       // Ninguna nueva partida puede recibir un slot en cuarentena
+      const auth4 = await makeAuthorizedWorld(appBase,'life-game-4');
       const g4Resp = await fetch(`${appBase}/api/camelot/ssh-grant`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: auth4,
         body: JSON.stringify({ sessionId: 'life-game-4', vmId: 'psicodelica' }),
       });
       assert.equal(g4Resp.status, 409);

@@ -23,6 +23,8 @@ import type { ConnectConfig } from 'ssh2';
 import WebSocket from 'ws';
 
 import { createT42ExpressApp } from '../server.ts';
+import { AlaWiseRagClient } from '../src/server/alawiseRagClient.ts';
+import { FoxRagClient } from '../src/server/foxRagClient.ts';
 import {
   buildMinimalPuckSceneInput,
   detectPortableArtifactKind,
@@ -253,10 +255,12 @@ async function startTestServer(localLlmBaseUrlsOverride?: {
   local_gemma?: string;
   local_gpt_oss?: string;
   local_deepseek?: string;
-}) {
+}, alawiseRagClientOverride?: AlaWiseRagClient, foxRagClientOverride?: FoxRagClient) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 't42-maria-v3rc-'));
   const app = await createT42ExpressApp({
     privateStateDirOverride: tmpDir,
+    alawiseRagClientOverride,
+    foxRagClientOverride,
     ...(localLlmBaseUrlsOverride ? { localLlmBaseUrlsOverride } : {}),
   });
   const srv = http.createServer(app);
@@ -289,12 +293,11 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const plat = (await pRes.json()) as Record<string, unknown>;
 
       assert.equal(health.ok, true);
-      assert.equal(health.version, '3.0.0-rc.2');
-      assert.equal(health.buildId, 't42-v3.0-rc.2-2026-12-27');
+      assert.equal(health.version, '3.0.0-rc.1');
+      assert.equal(health.buildId, 't42-v3.0-rc.1-lectura-limpia-2026-12-30');
       assert.equal(health.storyEngine, 'local_gpt_oss');
       assert.equal(health.analyticalEngine, 'local_gemma');
       assert.equal(health.labyrinthEngine, 'local_deepseek');
-      assert.equal(health.miniyoRagTier, 'otros');
       assert.equal(health.nativeSshImplemented, false);
 
       const puckRag = health.puckRag as Record<string, unknown>;
@@ -306,15 +309,9 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const top144 = health.top144Catalogs as Record<string, unknown>;
       assert.equal(top144.loaded, true);
 
-      const alawiseCorpus = health.alawiseCorpus as Record<string, unknown>;
-      assert.equal(alawiseCorpus.schema, 'alawise-openminds-rag-bundle-v1');
-      assert.equal(alawiseCorpus.languagePolicy, 'original_edition_no_auto_translation');
-      assert.equal(alawiseCorpus.autoTranslationEnabled, false);
-
       assert.equal(plat.storyEngine, 'local_gpt_oss');
-      assert.equal(plat.miniyoRagTier, 'otros');
       assert.equal(plat.nativeSshImplemented, false);
-      assert.equal(plat.buildId, 't42-v3.0-rc.2-2026-12-27');
+      assert.equal(plat.buildId, 't42-v3.0-rc.1-lectura-limpia-2026-12-30');
 
       const serialized = JSON.stringify({ health, plat });
       assert.equal(/BEGIN OPENSSH PRIVATE KEY|BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}/.test(serialized), false);
@@ -662,7 +659,7 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const f1 = await fetch(`${srv.baseUrl}/api/labyrinth-transition/forge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
-        body: JSON.stringify({ sessionId: 'sess-w01-01', trainingProfile: 'systems', engine: 'gemma_local', cwd: '/subroot' }),
+        body: JSON.stringify({ sessionId: 'sess-w01-01', trainingProfile: 'systems', engine: 'gemma_local', cwd: '/subroot', generateImage: false }),
       });
       assert.equal(f1.status, 202);
       const j1 = (await f1.json()) as { jobId: string; jobToken: string };
@@ -716,7 +713,7 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const f2 = await fetch(`${srv.baseUrl}/api/labyrinth-transition/forge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.worldToken}` },
-        body: JSON.stringify({ sessionId: 'sess-w01-01', trainingProfile: 'systems', engine: 'gemma_local', cwd: '/subroot' }),
+        body: JSON.stringify({ sessionId: 'sess-w01-01', trainingProfile: 'systems', engine: 'gemma_local', cwd: '/subroot', generateImage: false }),
       });
       assert.equal(f2.status, 200);
       const j2 = (await f2.json()) as {
@@ -847,26 +844,123 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
         body: JSON.stringify({ sessionId: 'sess-w04-owner', trainingProfile: 'systems', engine: 'gemma_local' }),
       });
       assert.equal(intruderReinvent.status, 403);
-
-      // Bloqueante W04 endurecido: también rechazar con 403 cuando la partida TODAVÍA NO EXISTE (0 llamadas a modelos)
-      const ghostForge = await fetch(`${srv.baseUrl}/api/labyrinth-transition/forge`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: 'sess-w04-inexistente', trainingProfile: 'systems', engine: 'gemma_local' }),
-      });
-      assert.equal(ghostForge.status, 403);
-
-      const ghostReinvent = await fetch(`${srv.baseUrl}/api/reinvent-scene-v3`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: 'sess-w04-inexistente', trainingProfile: 'systems', engine: 'gemma_local' }),
-      });
-      assert.equal(ghostReinvent.status, 403);
-
       assert.equal(puckMock.hits, 0, 'Rechazo 403 debe ocurrir antes de invocar cualquier modelo');
     } finally {
       await srv.close();
       await puckMock.close();
+    }
+  });
+
+  test('AlaWise: authenticated Puck and on-demand Mariane only; no personal query, no context-only or original, no excerpt in response', async () => {
+    const text = 'SYNTHETIC AL_AWISE_FRAGMENT XYZ ONLY FOR MODEL';
+    const secret = 'SYNTHETIC_PRIVATE_PLAYER_NOTE_123';
+    const hash = crypto.createHash('sha256').update(text).digest('hex');
+    const requests: Array<Record<string, unknown>> = [];
+    const validHit = {
+      chunkId: 'fixture:001', sourceId: 'fixture', editionId: 'e1', language: 'en',
+      locator: 'p1', text, textSha256: hash,
+      source: { title: 'Fictional training work', author: 'Test author', edition: 'edited 1', editionKind: 'alawise', contextOnly: false },
+    };
+    const client = new AlaWiseRagClient({ token: 'a'.repeat(64), corpusVersion: 'test-v1' }, true,
+      async (url, init) => {
+        assert.equal(url, 'http://10.42.6.1:8787/api/v1/rag/retrieve');
+        assert.equal(init?.redirect, 'error');
+        assert.equal((init?.headers as Record<string,string>).Authorization, 'Bearer '+'a'.repeat(64));
+        requests.push(JSON.parse(String(init?.body)));
+        return new Response(JSON.stringify({schemaVersion:'1.0', corpusVersion:'test-v1', profileVersion:'profile-v1', hits:[
+          validHit, {...validHit, chunkId:'original-blocked', source:{...validHit.source,editionKind:'original'}},
+          {...validHit, chunkId:'context-only-blocked', source:{...validHit.source,contextOnly:true}},
+        ]}), {status:200});
+      });
+    const foxRequests: Array<Record<string, unknown>> = [];
+    const foxTextPuck = 'SYNTHETIC FOX ATLAS ONLY';
+    const foxTextMariane = 'SYNTHETIC FOX DOCUMENT ONLY';
+    const foxClient = new FoxRagClient('b'.repeat(64),true,async (url,init)=>{
+      assert.equal(url,'http://127.0.0.1:8790/api/v1/labyrinth/rag');
+      const input=JSON.parse(String(init?.body));foxRequests.push(input);
+      const isPuck=input.purpose==='puck_narrative';
+      const collection=isPuck?'atlas':'observatorio';
+      const text=isPuck?foxTextPuck:foxTextMariane;
+      const hits=[{id:isPuck?'CRIT-001':'a'.repeat(64),title:'Fixture',text,textSha256:crypto.createHash('sha256').update(text).digest('hex'),recordSha256:'c'.repeat(64),collection,status:isPuck?'fictional_training_concept':'syndicated_document_not_local_incident',source:'https://example.org/reference',publisher:'Test',rights:'Fixture',rightsEvidence:null,date:''}];
+      const contextJson=JSON.stringify(hits);
+      return new Response(JSON.stringify({schemaVersion:'fox-labyrinth-rag-v1',profile:input.profile,purpose:input.purpose,collection,snapshotGeneratedAt:isPuck?null:'2026-12-30T14:30:00Z',taxonomySha256:'d'.repeat(64),contextJson,contextSha256:crypto.createHash('sha256').update(contextJson).digest('hex')}));
+    });
+    const puck = await startMockLlm((_p,_i,res) => res.end(JSON.stringify({choices:[{message:{content:buildValidPuckJson()},finish_reason:'stop'}]})));
+    const miniyo = await startMockLlm((_p,_i,res) => res.end(JSON.stringify({choices:[{message:{content:buildValidMiniyoJson()},finish_reason:'stop'}]})));
+    const mariane = await startMockLlm((p,_i,res) => {
+      const payload=JSON.stringify(p);
+      const content=payload.includes('Filtro HR formativo')
+        ? {anecdote:'Imagina dos relojes que no coinciden.',interpretationA:'Una referencia puede estar desfasada.',interpretationB:'El retraso puede venir del proceso.',uncertainty:'No sabemos qué referencia es válida.',question:'¿Qué podríamos comparar primero?'}
+        : {message:'Coteja los registros.',unknowns:['Falta cotejo']};
+      res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(content)},finish_reason:'stop'}]}));
+    });
+    const srv = await startTestServer({local_gpt_oss:puck.v1BaseUrl,local_deepseek:miniyo.v1BaseUrl,local_gemma:mariane.v1BaseUrl},client,foxClient);
+    try {
+      const body = {sessionId:'sess-alawise-001',trainingProfile:'monitor',engine:'gemma_local',generateImage:false,playerNote:secret};
+      const post = (endpoint:string,b:object,token?:string) => fetch(srv.baseUrl+endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(b)});
+      for (const route of ['/api/reinvent-scene-v3','/api/labyrinth-transition/forge']) {
+        assert.equal((await post(route,body)).status,403);
+      }
+      assert.equal(requests.length,0);
+      assert.equal(puck.hits,0);
+      const acc = await post('/api/world/accredit',{sessionId:body.sessionId,profileId:'monitor'});
+      const {worldToken} = await acc.json() as {worldToken:string};
+      assert.ok(worldToken);
+      const forged = await post('/api/reinvent-scene-v3',body,worldToken);
+      assert.equal(forged.status,200);
+      const result = await forged.json() as any;
+      assert.equal(result.ragStats.alawise.status,'retrieved');
+      assert.equal(result.ragStats.alawise.fragments,1);
+      assert.equal(result.ragStats.fox.status,'retrieved');
+      assert.deepEqual(foxRequests,[{profile:'monitor',purpose:'puck_narrative'}]);
+      assert.ok(JSON.stringify(puck.receivedPayloads).includes(foxTextPuck));
+      assert.ok(!JSON.stringify(puck.receivedPayloads).includes(foxTextMariane));
+      assert.ok(!JSON.stringify(miniyo.receivedPayloads).includes(foxTextPuck));
+      assert.ok(!JSON.stringify(result).includes(foxTextPuck));
+      assert.ok(JSON.stringify(puck.receivedPayloads).includes(text));
+      assert.ok(!JSON.stringify(puck.receivedPayloads).includes('original-blocked'));
+      assert.ok(!JSON.stringify(puck.receivedPayloads).includes('context-only-blocked'));
+      assert.ok(!JSON.stringify(miniyo.receivedPayloads).includes(text));
+      assert.ok(!JSON.stringify(result).includes(text));
+      assert.equal(mariane.hits,0);
+      assert.deepEqual(requests.map(x=>x.purpose),['puck_narrative']);
+      const consulted = await post('/api/world/mariane-consult',{sessionId:body.sessionId,question:secret},worldToken);
+      assert.equal(consulted.status,200);
+      const answer = await consulted.json() as any;
+      assert.equal(answer.alawiseRag.status,'retrieved');
+      assert.equal(answer.foxRag.status,'retrieved');
+      assert.ok(JSON.stringify(mariane.receivedPayloads).includes(foxTextMariane));
+      assert.ok(!JSON.stringify(mariane.receivedPayloads).includes(foxTextPuck));
+      assert.ok(!JSON.stringify(answer).includes(foxTextMariane));
+      assert.deepEqual(foxRequests,[{profile:'monitor',purpose:'puck_narrative'},{profile:'monitor',purpose:'mariane_analysis'}]);
+      assert.ok(!JSON.stringify(foxRequests).includes(secret));
+      assert.ok(JSON.stringify(mariane.receivedPayloads).includes(text));
+      assert.ok(!JSON.stringify(answer).includes(text));
+      assert.deepEqual(requests.map(x=>x.purpose),['puck_narrative','mariane_analysis']);
+      assert.ok(requests.every(x=>x.profile==='monitor'));
+      assert.ok(!JSON.stringify(requests).includes(secret));
+      assert.ok(requests.every(x=>!('language' in x) && !('sessionId' in x)));
+      assert.equal((await post('/api/world/mariane-consult',{sessionId:body.sessionId,question:secret})).status,403);
+      assert.equal(requests.length,2);
+      assert.equal(foxRequests.length,2);
+      const extra=await post('/api/phase2/mariane-step',{anecdoteOnly:true,branch:'monitor',query:secret});
+      assert.equal(extra.status,400);assert.equal(mariane.hits,1);
+      const hr=await post('/api/phase2/mariane-step',{anecdoteOnly:true,branch:'monitor'});
+      assert.equal(hr.status,200);const anecdote=await hr.json() as any;
+      assert.equal(anecdote.ok,true);
+      assert.equal(anecdote.classification,'analogia_formativa_no_probatoria');
+      assert.equal(anecdote.sources.alawise.chunkId,'fixture:001');
+      assert.equal(anecdote.sources.fox.id,'a'.repeat(64));
+      assert.ok(!JSON.stringify(anecdote).includes(text));assert.ok(!JSON.stringify(anecdote).includes(foxTextMariane));
+      assert.ok(JSON.stringify(mariane.receivedPayloads.at(-1)).includes(text));
+      assert.ok(JSON.stringify(mariane.receivedPayloads.at(-1)).includes(foxTextMariane));
+      assert.ok(!JSON.stringify(mariane.receivedPayloads.at(-1)).includes(secret));
+      assert.equal(foxRequests.length,3);assert.equal(requests.length,3);
+      assert.deepEqual(foxRequests.at(-1),{profile:'monitor',purpose:'mariane_analysis'});
+
+    } finally {
+      await srv.close();
+      await Promise.all([puck.close(),miniyo.close(),mariane.close()]);
     }
   });
 

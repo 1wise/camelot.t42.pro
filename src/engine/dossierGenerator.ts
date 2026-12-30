@@ -1,3 +1,4 @@
+import { normalizeTrainingCommand, formatTrainingVocabulary } from './trainingCommandLexicon';
 import type {
   FalseClaimEntity,
   GoBoardSize,
@@ -945,7 +946,7 @@ export function resolveExpedienteSubrootCommand(params: {
     };
   }
 
-  const raw = params.command.trim();
+  const raw = normalizeTrainingCommand(params.command).trim();
   const lower = raw.toLowerCase();
   const allPaths = Object.keys(virtualFiles).sort();
   const firstDir = allPaths[0]?.split('/').slice(0, 3).join('/') || '/subroot';
@@ -970,8 +971,9 @@ export function resolveExpedienteSubrootCommand(params: {
           type: 'output',
           text: params.aliasActive
             ? "alias ls='ls --hide=*.echo --hide=*_seal*'  # Miniyo.v2 filtra parte del listado. Usa: unalias ls"
-            : '# Sin alias activos: el listado de /subroot muestra todos los archivos reales del expediente.',
+            : '# Sin alias interceptores activos: el listado de /subroot muestra todos los archivos reales del expediente.',
         },
+        { type: 'output', text: formatTrainingVocabulary() },
       ],
       discoveredEvidenceIds: [],
     };

@@ -35,7 +35,7 @@ export function DefeatView({ state, onRestart }: DefeatViewProps) {
     'No lograste ganarte ni reeducar a miniyo.v2 antes de abrir la vía: salió desde la biblioteca de AlaWise, propagó un NTP 48 bits flood sobre los equipos vecinos y en pocas horas hizo a Mateo el dueño del mundo.';
 
   const collapsedTransmission = distortTextForDelirium(
-    state.reinventedScene?.marianeStory ||
+    state.reinventedScene?.marianeStory.replace(/Data mining y cotejo/gi, 'Orientación formativa y cotejo') ||
       state.recreatedWorld?.pasarela.secondLookCaption ||
       'Compilador BIOS antiguo -> biblioteca de AlaWise -> cortafuegos de Mateo esquivado -> vía abierta -> NTP 48 bits flood sobre equipos vecinos -> Mateo dueño del mundo.',
     4,

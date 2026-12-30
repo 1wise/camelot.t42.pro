@@ -91,7 +91,7 @@ export function LabyrinthTransitionOverlay({
     {
       key: 'mariane' as const,
       name: 'Mariane · Gemma 3 12B (:17001)',
-      role: 'Data mining, triaje y cotejo contigo · en espera hasta consulta expresa',
+      role: 'Orientación formativa y cotejo contigo · en espera hasta consulta expresa',
       st: engineStates.mariane,
     },
   ];

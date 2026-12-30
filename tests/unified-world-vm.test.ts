@@ -839,6 +839,24 @@ describe('LSDLaberinto 2.9.2 · Unificación de partida, mundo y VM (revisión e
         const { worldToken } = (await acc.json()) as { worldToken: string };
         const authHeader = { 'Content-Type': 'application/json', Authorization: `Bearer ${worldToken}` };
 
+        const grantBefore = await fetch(`${mainBase}/api/camelot/ssh-grant`, {
+          method: 'POST', headers: authHeader, body: JSON.stringify({sessionId,vmId:'psicodelica'}),
+        });
+        assert.equal(grantBefore.status,403);
+        assert.equal((await grantBefore.json()).reason,'forge_required');
+        const forge = await fetch(`${mainBase}/api/reinvent-scene-v3`, {
+          method:'POST', headers:authHeader,
+          body:JSON.stringify({sessionId,engine:'guion_local',generateImage:false}),
+        });
+        assert.equal(forge.status,200);
+        const noToken = await fetch(`${mainBase}/api/camelot/ssh-grant`, {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sessionId,vmId:'psicodelica'}),
+        });
+        assert.equal(noToken.status,403);
+        const injected = await fetch(`${mainBase}/api/camelot/ssh-grant`, {
+          method:'POST', headers:authHeader, body:JSON.stringify({sessionId,vmId:'psicodelica',recreatedWorld:{editionNumber:99}}),
+        });
+        assert.equal(injected.status,400);
         const grantResp = await fetch(`${mainBase}/api/camelot/ssh-grant`, {
           method: 'POST',
           headers: authHeader,
@@ -901,6 +919,15 @@ describe('LSDLaberinto 2.9.2 · Unificación de partida, mundo y VM (revisión e
         assert.ok(events[1].startsWith(`materialize:${grantData.manifestSha256.slice(0, 8)}:rev1`));
         assert.equal(events[2], 'install-key');
         assert.equal(events[3], 'pty-connect');
+
+        const deniedRelease = await fetch(`${mainBase}/api/camelot/ssh-release`, {
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,slotId:grantData.slotId})
+        });
+        assert.equal(deniedRelease.status,403);
+        const deniedOtherSlot = await fetch(`${mainBase}/api/camelot/ssh-release`, {
+          method:'POST',headers:authHeader,body:JSON.stringify({sessionId,slotId:'other-slot'})
+        });
+        assert.equal(deniedOtherSlot.status,403);
 
         // Advance journey WHILE VM is running -> MUST defer and NOT mutate active manifest!
         const advResp = await fetch(`${mainBase}/api/world/advance-journey`, {

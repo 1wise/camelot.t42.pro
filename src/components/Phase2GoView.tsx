@@ -1,3 +1,6 @@
+import { MarianeAnecdotePanel } from './MarianeAnecdotePanel';
+import { completeTrainingPrefix } from '../engine/trainingCommandLexicon';
+import { getTabCompletions } from '../engine/shell';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -340,6 +343,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
   // Unified Console layout & live /subroot shell input
   const [consoleViewMode, setConsoleViewMode] = useState<'unified' | 'mesa' | 'subroot'>('unified');
   const [subrootInput, setSubrootInput] = useState('');
+  const [subrootTabHints, setSubrootTabHints] = useState<string[]>([]);
   const terminalEndRef = useRef<HTMLDivElement | null>(null);
   const syncedLabProofsRef = useRef<string>('');
 
@@ -834,6 +838,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
       ),
     );
     setSubrootInput('');
+    setSubrootTabHints([]);
   };
 
   const handleStartNewJourneyOriginalDossier = (explicitSeed?: string) => {
@@ -1990,6 +1995,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
                   <div ref={terminalEndRef} />
                 </div>
 
+                {subrootTabHints.length > 0 && <div role="status" className="mt-2 break-words font-mono text-xs text-emerald-300">[Tab]: {subrootTabHints.join('   ')}</div>}
                 {/* Live Shell Prompt Input */}
                 <form
                   onSubmit={(e) => {
@@ -2005,7 +2011,22 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
                     <input
                       type="text"
                       value={subrootInput}
-                      onChange={(e) => setSubrootInput(e.target.value)}
+                      onChange={(e) => { setSubrootInput(e.target.value); setSubrootTabHints([]); }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Tab' || e.shiftKey) return;
+                        e.preventDefault();
+                        if (!hasUnifiedExpedienteSubroot && labState) {
+                          const result=getTabCompletions(subrootInput, labState);
+                          setSubrootInput(result.completed);setSubrootTabHints(result.candidates);return;
+                        }
+                        const cwd=(session.subrootCwd || '/subroot').replace(/\/$/,'');
+                        const paths=Object.keys(activeTree.virtualFiles ?? {}).filter(p => session.subrootAliasActive === false || (!p.endsWith('.echo') && !p.includes('_seal')));
+                        const absolute=paths.filter(p=>p.startsWith('/subroot/'));
+                        const local=absolute.filter(p=>p.startsWith(cwd+'/')).map(p=>{const tail=p.slice(cwd.length+1);return tail.includes('/')?tail.split('/')[0]+'/':tail;});
+                        const arg=/^\S+\s+(.*)$/.exec(subrootInput.trimStart())?.[1] ?? '';
+                        const result=completeTrainingPrefix(subrootInput,['ls','cd','cat','pwd','alias','unalias','help','sha256sum','volver_campamento'],arg.startsWith('/')?absolute:local);
+                        setSubrootInput(result.completed);setSubrootTabHints(result.candidates);
+                      }}
                       placeholder="Ejecuta un comando en /subroot (ls, alias, unalias ls, cat <archivo>, sha256sum <archivo>)..."
                       className="w-full bg-transparent text-[#f3eddc] placeholder:text-stone-500 focus:outline-none"
                     />
@@ -2418,6 +2439,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
 
                     <h3 className="mt-1 font-serif text-base font-semibold">{latestMarianeStep.headline}</h3>
                     <p className={`mt-1 text-sm leading-relaxed ${theme.textPrimary}`}>{latestMarianeStep.message}</p>
+                    <MarianeAnecdotePanel profile={session.activeBranch} />
 
                     {/* Active Prompt Line asking player(s) to guide Mariane */}
                     <div
@@ -2579,6 +2601,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
                   <div>
                     <div className="font-serif text-base font-semibold">{latestMarianeStep.headline}</div>
                     <p className={`mt-1 text-sm leading-relaxed ${theme.textPrimary}`}>{latestMarianeStep.message}</p>
+                    <MarianeAnecdotePanel profile={session.activeBranch} />
                     <div
                       className={`mt-2 rounded-lg border px-2.5 py-2 font-mono text-[11px] leading-relaxed ${
                         isDarkTheme

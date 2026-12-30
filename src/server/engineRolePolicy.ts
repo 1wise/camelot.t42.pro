@@ -8,7 +8,7 @@
  *       pruebas de los 4 sectores, árbol de decisión, relatos y `visualPrompt`.
  *       Separa `worldPlan` (privado servidor) de `playerProjection` (solo lo desbloqueado).
  *   - Mariane   (Gemma 3 12B · :17001 · local_gemma):
- *       Data mining, triaje, cotejo y resolución con el jugador. Trabaja bajo consulta
+ *       Orientación formativa, cotejo y resolución con el jugador. Trabaja bajo consulta
  *       con su 3-RAG analítico (`human_research`, `linux_foundation`, `core`) y SOLO hechos
  *       observados de la partida autorizada. JAMÁS genera mundo, ni lee `worldPlan` ni RAG Puck,
  *       ni deduce culpa/engaño/diagnóstico por pausas de respuesta.
@@ -32,6 +32,7 @@ import type { InvariantBranch, StoryTreeSpec } from '../engine/phase2Engine.ts';
 import type { TrainingProfileId } from '../types/game.ts';
 import type { RecreatedWorldLike, SubrootBranchId } from './subrootManifest.ts';
 import { normalizeBranchId } from './subrootManifest.ts';
+import type { FoxContinuity } from './foxContinuity.ts';
 
 export type EngineActorId = 'puck' | 'mariane' | 'miniyo' | 'sd';
 
@@ -103,7 +104,7 @@ export const ENGINE_ROLE_POLICY_V3: Readonly<Record<EngineActorId, EngineRolePol
     character: 'Mariane',
     modelId: 'local_gemma',
     port: 17001,
-    bindingRole: 'Data mining, triaje, cotejo y resolución con el jugador',
+    bindingRole: 'Orientación formativa, cotejo y resolución con el jugador',
     isStoryEngine: false,
     canForgeWorld: false,
     canMutateOriginals: false,
@@ -271,6 +272,7 @@ export interface PuckWorldPlan {
   focusDiscipline: Top144Disciplina;
   puckCardIds: string[];
   top144QuartetCodes: Record<Top144Disciplina, { linuxCode: string; alertCode: string }>;
+  foxContinuity?: FoxContinuity;
   conflict: {
     id: string;
     label: string;
@@ -436,6 +438,7 @@ export function buildDeterministicPuckWorldPlan(params: {
   profileId: TrainingProfileId;
   puckCardIds: string[];
   top144Bundle?: Top144CatalogBundle | null;
+  foxContinuity?: FoxContinuity | null;
   editionNumber: number;
 }): {
   worldPlan: PuckWorldPlan;
@@ -470,7 +473,7 @@ export function buildDeterministicPuckWorldPlan(params: {
   };
 
   if (params.top144Bundle) {
-    const cohortIndex = deterministicIndex(canonicalSeed, 'top144-cohort', 36) + 1;
+    const cohortIndex = params.foxContinuity?.cohort ?? (deterministicIndex(canonicalSeed, 'top144-cohort', 36) + 1);
     quartet = buildCohortQuartet(params.top144Bundle, cohortIndex, {
       focusBranch,
       seed: canonicalSeed,
@@ -595,6 +598,7 @@ export function buildDeterministicPuckWorldPlan(params: {
     focusDiscipline,
     puckCardIds: [...params.puckCardIds],
     top144QuartetCodes,
+    ...(params.foxContinuity ? { foxContinuity: params.foxContinuity } : {}),
     conflict: {
       id: `${tpl.id}-${seedTag}`,
       label: tpl.conflictLabel,
@@ -715,6 +719,8 @@ export interface MarianeConsultResponse {
     heading: string;
     licenseSpdx: string;
   }>;
+  alawiseRag?: { status: 'disabled' | 'unavailable' | 'empty' | 'retrieved'; corpusVersion: string | null; profile: string; profileVersion: string | null; fragments: number };
+  foxRag?: import('./foxRagClient.ts').FoxRagReceipt;
   competingHypotheses: string[];
   nextVerificationCheck: string;
   unknowns: string[];
