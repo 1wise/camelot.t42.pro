@@ -1,0 +1,81 @@
+--- a/server.ts
++++ b/server.ts
+@@ -896,7 +896,7 @@
+     };
+   };
+ 
+-  const BUILD_ID = 't42-v3.0-rc.1-lectura-academica-2026-12-30';
++  const BUILD_ID = 't42-v3.0-rc.1-lectura-limpia-2026-12-30';
+ 
+   app.get('/api/health', async (req, res) => {
+     const ragStatus = ragStore.getStatus();
+--- a/src/server/academicReading.ts
++++ b/src/server/academicReading.ts
+@@ -1,8 +1,9 @@
++import { isStandaloneNarrativeMarker } from '../engine/narrativeMarkers.js';
+ /** Private-format instruction echoes must never become public prose. */
+ export function isNarrativeTemplate(value: unknown): boolean {
+   if (typeof value !== 'string') return false;
+   const text = value.normalize('NFKC').trim();
+-  return /(?:<=|≤|>=|≥)\s*\d+|\b\d+\s*(?:chars?|caracteres|tokens?)\s*(?:máx(?:imo)?|max(?:imum)?)?$/iu.test(text)
++  return text.split(/\r?\n/u).some(isStandaloneNarrativeMarker) || /(?:<=|≤|>=|≥)\s*\d+|\b\d+\s*(?:chars?|caracteres|tokens?)\s*(?:máx(?:imo)?|max(?:imum)?)?$/iu.test(text)
+     || /^(?:nota narrativa de sala|english aesthetic illustration prompt|aviso[123]|texto de ejemplo|rellenar aquí|placeholder|rootParagraph[12]|extraFileContent)[\s.]*$/iu.test(text)
+     || /^\d+\s+frases?$/iu.test(text);
+ }
+--- a/src/engine/vfs.ts
++++ b/src/engine/vfs.ts
+@@ -1,3 +1,4 @@
++import { displayNarrativeText, displayNarrativeParagraphs } from './narrativeMarkers';
+ import { STORY_BLUEPRINT } from '../data/storyBlueprint';
+ import type {
+   ChapterMeta,
+@@ -66,11 +67,11 @@
+     spec.chapter && roomOverride
+       ? {
+           ...spec.chapter,
+-          title: roomOverride.title?.trim() || spec.chapter.title,
+-          epigraph: roomOverride.epigraph?.trim() || spec.chapter.epigraph,
++          title: displayNarrativeText(roomOverride.title || '') || spec.chapter.title,
++          epigraph: displayNarrativeText(roomOverride.epigraph || '') || spec.chapter.epigraph,
+           narrative:
+             Array.isArray(roomOverride.narrative) && roomOverride.narrative.length > 0
+-              ? roomOverride.narrative
++              ? displayNarrativeParagraphs(roomOverride.narrative, spec.chapter.narrative)
+               : spec.chapter.narrative,
+           workRef: `${spec.chapter.workRef} · Edición #${recreatedWorld!.editionNumber}`,
+         }
+@@ -165,11 +166,11 @@
+   const baseRootChapter: ChapterMeta = rootOverride
+     ? {
+         ...STORY_BLUEPRINT.rootChapter,
+-        title: rootOverride.title?.trim() || STORY_BLUEPRINT.rootChapter.title,
+-        epigraph: rootOverride.epigraph?.trim() || STORY_BLUEPRINT.rootChapter.epigraph,
++        title: displayNarrativeText(rootOverride.title || '') || STORY_BLUEPRINT.rootChapter.title,
++        epigraph: displayNarrativeText(rootOverride.epigraph || '') || STORY_BLUEPRINT.rootChapter.epigraph,
+         narrative:
+           Array.isArray(rootOverride.narrative) && rootOverride.narrative.length > 0
+-            ? rootOverride.narrative
++            ? displayNarrativeParagraphs(rootOverride.narrative, STORY_BLUEPRINT.rootChapter.narrative)
+             : STORY_BLUEPRINT.rootChapter.narrative,
+         workRef: `Edición #${recreatedWorld!.editionNumber} · ${recreatedWorld!.profileId.toUpperCase()}`,
+       }
+--- a/tests/maria-integration-v3rc.test.ts
++++ b/tests/maria-integration-v3rc.test.ts
+@@ -294,7 +294,7 @@
+ 
+       assert.equal(health.ok, true);
+       assert.equal(health.version, '3.0.0-rc.1');
+-      assert.equal(health.buildId, 't42-v3.0-rc.1-lectura-academica-2026-12-30');
++      assert.equal(health.buildId, 't42-v3.0-rc.1-lectura-limpia-2026-12-30');
+       assert.equal(health.storyEngine, 'local_gpt_oss');
+       assert.equal(health.analyticalEngine, 'local_gemma');
+       assert.equal(health.labyrinthEngine, 'local_deepseek');
+@@ -311,7 +311,7 @@
+ 
+       assert.equal(plat.storyEngine, 'local_gpt_oss');
+       assert.equal(plat.nativeSshImplemented, false);
+-      assert.equal(plat.buildId, 't42-v3.0-rc.1-lectura-academica-2026-12-30');
++      assert.equal(plat.buildId, 't42-v3.0-rc.1-lectura-limpia-2026-12-30');
+ 
+       const serialized = JSON.stringify({ health, plat });
+       assert.equal(/BEGIN OPENSSH PRIVATE KEY|BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}/.test(serialized), false);
