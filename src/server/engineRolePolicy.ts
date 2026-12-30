@@ -724,6 +724,14 @@ export interface MarianeConsultResponse {
   source: 'local_gemma' | 'guion_local';
   usedLocalFallback: boolean;
   fallbackReason?: string;
+  alawiseRag?: {
+    status: 'disabled' | 'unavailable' | 'empty' | 'retrieved';
+    corpusVersion: string | null;
+    profile: 'data' | 'systems' | 'monitor' | 'penetration';
+    profileVersion: string | null;
+    fragments: number;
+  };
+  foxRag?: import('./foxRagClient.ts').FoxRagReceipt;
 }
 
 export interface PuckDraftValidationResult {

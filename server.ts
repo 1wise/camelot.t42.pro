@@ -57,6 +57,19 @@ import {
   AlawiseBundleStore,
   type AlawiseProfileId,
 } from './src/server/alawiseBundleStore.ts';
+import {
+  AlaWiseRagClient,
+  type AlaWiseProfile,
+  type RagReceipt,
+} from './src/server/alawiseRagClient.ts';
+import { FoxRagClient, type FoxRagReceipt } from './src/server/foxRagClient.ts';
+import { anecdoteProfile, composeMarianeAnecdote } from './src/server/marianeAnecdote.ts';
+import { isNarrativeTemplate, selectAcademicReading, academicReading } from './src/server/academicReading.ts';
+import {
+  stripForbiddenFoxPersonalFields,
+  validateFoxFormacionV3,
+  type FoxFormacionV3Validation,
+} from './src/server/foxFormacionV3.ts';
 import { buildMinimalPuckSceneInput } from './src/engine/portableArtifacts.ts';
 import {
   TOP144_ALERTS_ASSET_URL,
@@ -676,6 +689,8 @@ export interface CreateT42AppOptions {
   alawiseStoreDirOverride?: string;
   alawiseTrustedPublicKeysOverride?: Record<string, string>;
   alawiseBundleStoreOverride?: AlawiseBundleStore;
+  alawiseRagClientOverride?: AlaWiseRagClient;
+  foxRagClientOverride?: FoxRagClient;
 }
 
 function loadAdminAlawiseTrustedKeysFromEnv(): Record<string, string> {
@@ -718,6 +733,9 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       ),
       trustedPublicKeys: options?.alawiseTrustedPublicKeysOverride ?? loadAdminAlawiseTrustedKeysFromEnv(),
     });
+
+  const alawiseRagClient = options?.alawiseRagClientOverride ?? AlaWiseRagClient.fromEnvironment();
+  const foxRagClient = options?.foxRagClientOverride ?? FoxRagClient.fromEnvironment();
 
   const buildDefaultLifecycleClient = (): LifecycleAuthorityClient => {
     const internalUrl = (process.env.CAMELOT_WS_GW_INTERNAL_URL || '').trim();
@@ -919,7 +937,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     };
   };
 
-  const BUILD_ID = 't42-v3.0-rc.2-2026-12-27';
+  const BUILD_ID = 't42-v3.0-rc.2-lectura-limpia-2026-12-30';
 
   app.get('/api/health', async (req, res) => {
     const ragStatus = ragStore.getStatus();
@@ -997,6 +1015,15 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       puckRag: puckEditorialHealth,
       top144Catalogs: top144Health,
       alawiseCorpus: alawiseBundleStore.getStatus(),
+      alawiseRagApi: alawiseRagClient.configuration(),
+      alawiseRag: alawiseRagClient.configuration(),
+      foxRag: foxRagClient.configuration(),
+      marianeAnecdotes: {
+        mode: 'hr_formative_cross_rag',
+        configured: foxRagClient.configuration().configured && alawiseRagClient.configuration().configured,
+        onDemand: true,
+        evidenceAuthority: false,
+      },
       rag: {
         puckCards: puckEditorialHealth.cardsCount,
         puckSha256Verified: puckEditorialHealth.sha256Verified,
@@ -1765,7 +1792,20 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
           ? 'Coteja un archivo aún no acreditado (F31, A31, R31 o El_parte_de_ausencia) verificando que tenga originId independiente.'
           : 'Contrasta las fechas y el Parte de Ausencia con los 3 orígenes independientes ya acreditados.';
 
-    const buildFallbackPayload = (reason?: string): MarianeConsultResponse => ({
+    const marianeAlaWiseProfile: AlaWiseProfile =
+      record.branch === 'data'
+        ? 'data'
+        : record.branch === 'monitor'
+          ? 'monitor'
+          : record.branch === 'risk_analysis'
+            ? 'penetration'
+            : 'systems';
+
+    const buildFallbackPayload = (
+      reason?: string,
+      alawiseReceipt?: RagReceipt,
+      foxReceipt?: FoxRagReceipt,
+    ): MarianeConsultResponse => ({
       ok: true,
       actor: 'mariane',
       modelId: 'local_gemma',
@@ -1786,23 +1826,52 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       canConcludeFromEvidence,
       message:
         observedFactsList.length === 0
-          ? `[Guion local · Mariane] Aún no tenemos hechos inspeccionados en ${record.expedienteId}. Pásame una primera lectura verificable antes de formular una conclusión.`
-          : `[Guion local · Mariane] Cotejo ${observedFactsList.length} hecho(s) observado(s) (${distinctAccreditedOrigins.length} origen(es) acreditado(s)) en ${record.expedienteId} con apoyo analítico (${ragMod}).`,
+          ? `[Guion local · Mariane · Orientación formativa] Aún no tenemos hechos inspeccionados en ${record.expedienteId}. Cotejemos lo que ya has observado cuando tengas una primera lectura verificable.`
+          : `[Guion local · Mariane · Orientación formativa] Cotejemos lo que ya has observado: ${observedFactsList.length} hecho(s) observado(s) (${distinctAccreditedOrigins.length} origen(es) acreditado(s)) en ${record.expedienteId}.`,
       promptQuestion: `¿Qué comprobación de «${defaultNextCheck.slice(0, 90)}» quieres hacer conmigo ahora?`,
       source: 'guion_local',
       usedLocalFallback: true,
       ...(reason ? { fallbackReason: reason } : {}),
+      ...(alawiseReceipt ? { alawiseRag: alawiseReceipt } : {}),
+      ...(foxReceipt ? { foxRag: foxReceipt } : {}),
     });
 
     if (body.engine === 'guion_local') {
-      res.json(buildFallbackPayload());
+      res.json(
+        buildFallbackPayload(
+          undefined,
+          {
+            status: 'disabled',
+            corpusVersion: alawiseRagClient.configuration().corpusVersion,
+            profile: marianeAlaWiseProfile,
+            profileVersion: null,
+            fragments: 0,
+          },
+          {
+            status: 'disabled',
+            profile: marianeAlaWiseProfile,
+            purpose: 'mariane_analysis',
+            collection: 'observatorio',
+            fragments: 0,
+            contextSha256: null,
+            snapshotGeneratedAt: null,
+            taxonomySha256: null,
+          },
+        ),
+      );
       return;
     }
 
+    // Lectura privada AlaWise + FOX observatorio en paralelo (solo backend-to-backend, nunca entrada del jugador, solo recibo en HTTP)
+    const [marianeAlaWise, marianeFox] = await Promise.all([
+      alawiseRagClient.retrieve(marianeAlaWiseProfile, 'mariane_analysis'),
+      foxRagClient.retrieve(marianeAlaWiseProfile, 'mariane_analysis'),
+    ]);
+
     const marianeSpec = getConfiguredExcaliburModelSpec('local_gemma');
-    const sysPrompt = `Protocolo T42 v3 · Eres Mariane (Gemma 3 12B · :17001 · Data mining, triaje, cotejo y resolución con el jugador).
+    const sysPrompt = `Protocolo T42 v3 · Eres Mariane · Orientación formativa (Gemma 3 12B · :17001 · Investigación humana, cotejo y resolución con el jugador).
 REGLAS ESTRICTAS:
-1. Trabajas EXCLUSIVAMENTE con los hechos ya observados del expediente ${record.expedienteId} y las citas de tu 3-RAG analítico (${ragMod}).
+1. Trabajas EXCLUSIVAMENTE con los hechos ya observados del expediente ${record.expedienteId} y las citas de tu biblioteca de investigación humana y formación Linux (${ragMod}).
 2. JAMÁS inventes archivos, reveles hechos no observados ni infieras culpa/engaño por pausas de respuesta.
 3. Si faltan pruebas independientes, dilo explícitamente en "unknowns" y pon "canConcludeFromEvidence": false.
 4. Responde SOLO JSON válido en español:
@@ -1810,6 +1879,8 @@ REGLAS ESTRICTAS:
 
     const userPrompt = [
       analyticalRag.promptBlock || '',
+      marianeAlaWise.promptBlock || '',
+      marianeFox.promptBlock || '',
       `EXPEDIENTE_OBSERVADO: worldId=${record.worldId} expedienteId=${record.expedienteId} rev=${record.journeyRevision}`,
       `HECHOS_OBSERVADOS (${observedFactsList.length}):`,
       ...(observedFactsList.length > 0
@@ -1835,7 +1906,9 @@ REGLAS ESTRICTAS:
     });
 
     if (!llmRes.ok) {
-      res.json(buildFallbackPayload(llmRes.rejectReason || `http_${llmRes.status}`));
+      res.json(
+        buildFallbackPayload(llmRes.rejectReason || `http_${llmRes.status}`, marianeAlaWise.receipt, marianeFox.receipt),
+      );
       return;
     }
 
@@ -1901,6 +1974,8 @@ REGLAS ESTRICTAS:
       source: resolved.usedLocalFallback ? 'guion_local' : 'local_gemma',
       usedLocalFallback: resolved.usedLocalFallback,
       ...(resolved.fallbackReason ? { fallbackReason: resolved.fallbackReason } : {}),
+      alawiseRag: marianeAlaWise.receipt,
+      foxRag: marianeFox.receipt,
     };
     res.json(responsePayload);
   });
@@ -2051,6 +2126,8 @@ REGLAS ESTRICTAS:
       miniyoRagTier: 'otros',
       nativeSshImplemented: false,
       alawiseCorpus: alawiseBundleStore.getStatus(),
+      alawiseRagApi: alawiseRagClient.configuration(),
+      foxRag: foxRagClient.configuration(),
       modoActivo: T42_PLATFORM_MODE,
       etiquetaServidor: T42_HOST_LABEL,
       excaliburWeb: {
@@ -2153,6 +2230,7 @@ REGLAS ESTRICTAS:
     teamName?: string;
     teamMembers?: string[];
     extraData?: Record<string, unknown>;
+    formacionValidation?: FoxFormacionV3Validation;
   }
 
   const FOX_HANDOFF_TTL_MS = 12 * 60 * 60 * 1000;
@@ -2174,7 +2252,7 @@ REGLAS ESTRICTAS:
   };
 
   const sanitizeExtraData = (raw: unknown, depth = 0): Record<string, unknown> | undefined => {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || depth > 3) return undefined;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || depth > 4) return undefined;
     const out: Record<string, unknown> = {};
     let count = 0;
     for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
@@ -2194,13 +2272,15 @@ REGLAS ESTRICTAS:
       } else if (Array.isArray(v)) {
         out[safeKey] = v
           .slice(0, 24)
-          .map((item) =>
-            typeof item === 'string'
-              ? item.slice(0, 240)
-              : typeof item === 'number' || typeof item === 'boolean'
-                ? item
-                : String(item ?? '').slice(0, 200),
-          );
+          .map((item) => {
+            if (typeof item === 'string') return item.slice(0, 240);
+            if (typeof item === 'number' && Number.isFinite(item)) return item;
+            if (typeof item === 'boolean' || item === null) return item;
+            if (typeof item === 'object' && !Array.isArray(item) && depth < 3) {
+              return sanitizeExtraData(item, depth + 1) ?? {};
+            }
+            return String(item ?? '').slice(0, 200);
+          });
         count++;
       } else if (typeof v === 'object') {
         const nested = sanitizeExtraData(v, depth + 1);
@@ -2402,9 +2482,24 @@ REGLAS ESTRICTAS:
       bookObj.extraData ??
       undefined;
     const sanitizedExtra = sanitizeExtraData(rawExtra);
+    const { cleaned: privacyFilteredExtra, strippedKeys: strippedPrivateFields } =
+      stripForbiddenFoxPersonalFields(sanitizedExtra);
     const extraData = rawRoomCode
-      ? { ...(sanitizedExtra || {}), roomCode: rawRoomCode }
-      : sanitizedExtra;
+      ? { ...(privacyFilteredExtra || {}), roomCode: rawRoomCode }
+      : privacyFilteredExtra;
+
+    let top144ForHandoff: Top144CatalogBundle | null = null;
+    try {
+      top144ForHandoff = loadTop144CatalogBundle();
+    } catch {
+      top144ForHandoff = null;
+    }
+    const formacionValidation = validateFoxFormacionV3({
+      extraData,
+      top144Bundle: top144ForHandoff,
+      expectedCorpusVersion: alawiseRagClient.configuration().corpusVersion || 'alawise-beta3-v1',
+      strippedPrivateFields,
+    });
 
     const handoffId = `hx_${crypto.randomBytes(10).toString('hex')}`;
     const now = Date.now();
@@ -2449,6 +2544,7 @@ REGLAS ESTRICTAS:
       teamName: teamName || undefined,
       teamMembers: teamMembers.length > 0 ? teamMembers : undefined,
       extraData,
+      formacionValidation,
     };
   };
 
@@ -2498,6 +2594,7 @@ REGLAS ESTRICTAS:
       expiresAt: normalized.expiresAt,
       redirectPath,
       redirectUrl: `${publicBase.replace(/\/$/, '')}${redirectPath}`,
+      formacionValidation: normalized.formacionValidation,
       summary: {
         hasBookKey: Boolean(normalized.clave),
         bookKey: normalized.clave || null,
@@ -2508,6 +2605,10 @@ REGLAS ESTRICTAS:
         teamName: normalized.teamName || null,
         teamMembersCount: normalized.teamMembers?.length || 0,
         extraDataKeys: normalized.extraData ? Object.keys(normalized.extraData) : [],
+        formacionV3Present: Boolean(normalized.formacionValidation?.present),
+        formacionV3Valid: Boolean(normalized.formacionValidation?.valid),
+        formacionV3DiscrepanciesCount: normalized.formacionValidation?.discrepancies.length || 0,
+        grantsServerAuthorization: false,
       },
     });
   });
@@ -6573,7 +6674,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       const cleanStr = (val: unknown, fallback: string, maxLen = 280): string => {
         if (typeof val === 'string') {
           const t = val.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-          if (t) return t.slice(0, maxLen);
+          if (t && !isNarrativeTemplate(t)) return t.slice(0, maxLen);
         }
         return fallback;
       };
@@ -6581,7 +6682,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       const cleanNoticeList = (val: unknown, fallback: [string, string, string]): [string, string, string] => {
         if (Array.isArray(val)) {
           const items = val
-            .map((v) => (typeof v === 'string' ? v.trim().slice(0, 90) : ''))
+            .map((v) => (typeof v === 'string' && !isNarrativeTemplate(v) ? v.trim().slice(0, 90) : ''))
             .filter(Boolean);
           if (items.length >= 3) return [items[0], items[1], items[2]];
         }
@@ -6715,7 +6816,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
 
       let title = seedConflictTitle.slice(0, 72);
       // Mariane (:17001) does NOT forge the world in v3; she awaits player consultation with observed facts only.
-      const marianeStory = `Mariane (Gemma 3 12B · :17001 · Data mining y cotejo) aguarda tu consulta sobre ${expedienteIdForPlan}: pásame las lecturas verificadas de ${worldPlan.conflict.fictionalObject} para contrastar hipótesis contigo.`;
+      const marianeStory = `Mariane · Orientación formativa (Gemma 3 12B · :17001) aguarda tu consulta sobre ${expedienteIdForPlan}: cotejemos lo que ya has observado de ${worldPlan.conflict.fictionalObject}.`;
       let puckTrainingDrill = `Puck (GPT-OSS 20B · Autor y guía formador) propone cotejar «${worldPlan.conflict.fictionalObject}» siguiendo el orden ${worldPlan.conflict.observationOrder[0]} -> ${worldPlan.conflict.observationOrder[1]}.`;
       let miniyoMutation = `Miniyo.v2 (DeepSeek R1 7B · Laberinto /subroot) reorganiza las salas de ${cwd} conservando intactos los archivos originales F31/A31/R31.`;
       let hesitationMirror = `Secuencia formativa activa (${worldPlan.conflict.id}): observa y coteja hechos verificables antes de decidir.`;
@@ -6733,15 +6834,48 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       let puckDraftRaw: Record<string, unknown> = {};
       let miniyoLabRaw: Record<string, unknown> = {};
 
-      // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + capa literaria AlaWise (presupuesto separado <=3200 chars) + lore histórico + resumen ficticio acotado
+      // Recibo de consulta AlaWise privada (solo se consulta cuando Puck local forja; nunca para Miniyo.v2 ni guion_local)
+      let puckAlaWiseReceipt: RagReceipt = {
+        status: 'disabled',
+        corpusVersion: alawiseRagClient.configuration().corpusVersion,
+        profile: profileId,
+        profileVersion: null,
+        fragments: 0,
+      };
+      let puckAlaWisePromptBlock = '';
+      let puckFoxReceipt: FoxRagReceipt = {
+        status: 'disabled',
+        profile: profileId,
+        purpose: 'puck_narrative',
+        collection: 'atlas',
+        fragments: 0,
+        contextSha256: null,
+        snapshotGeneratedAt: null,
+        taxonomySha256: null,
+      };
+      let puckFoxPromptBlock = '';
+      if (engine === 'gemma_local') {
+        const [puckAlaWise, puckFox] = await Promise.all([
+          alawiseRagClient.retrieve(profileId, 'puck_narrative'),
+          foxRagClient.retrieve(profileId, 'puck_narrative'),
+        ]);
+        puckAlaWiseReceipt = puckAlaWise.receipt;
+        puckAlaWisePromptBlock = puckAlaWise.promptBlock;
+        puckFoxReceipt = puckFox.receipt;
+        puckFoxPromptBlock = puckFox.promptBlock;
+      }
+
+      // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + capa literaria AlaWise + contexto privado AlaWise + FOX atlas + lore histórico + resumen ficticio acotado
       const puckUserPrompt = [
         puckEditorialRag.block,
         ...(alawiseLiteraryRag.promptBlock ? [alawiseLiteraryRag.promptBlock] : []),
+        ...(puckAlaWisePromptBlock ? [puckAlaWisePromptBlock] : []),
+        ...(puckFoxPromptBlock ? [puckFoxPromptBlock] : []),
         ...(puckHistoricalLoreRag.block ? [puckHistoricalLoreRag.block] : []),
         sharedContext,
       ].join('\n\n');
 
-      // Miniyo.v2 NEVER receives Puck's RAG, historical lore, raw book, or private worldPlan!
+      // Miniyo.v2 NEVER receives Puck's RAG, AlaWise private RAG, historical lore, raw book, or private worldPlan!
       const miniyoUserPrompt = [
         ...(miniyoCompactRag.block ? [miniyoCompactRag.block] : []),
         `REGLAS_PUBLICAS_LABERINTO: expediente=${expedienteIdForPlan} | conflicto=${worldPlan.conflict.label} | objeto=${worldPlan.conflict.fictionalObject} | sala=${minimalPuckInput.cwd} | edicion=#${editionNumber}`,
@@ -6792,22 +6926,17 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
           engineStatus: 'standby',
         });
 
-        const sysPuck = `Protocolo T42 v3 (<=8000 tok) · MOTOR DE HISTORIAS · Eres Puck (GPT-OSS 20B · :17005 · Autor y guía formador).
-Tu misión: apoyándote en [RAG EDITORIAL PUCK], el lore narrativo histórico, el cuarteto Top144 y los hechos deterministas recibidos, FORJAR el expediente ficticio coherente (pasarela B17/R17/P22/T-02, pruebas F31/A31/R31, Parte de Ausencia, observaciones, guía formativa y visualPrompt estético limpio).
-REGLAS OBLIGATORIAS:
-1. Mantén el caso 100% resoluble y fiel a los hechos base y al orden de observación recibido.
-2. Nunca incluyas datos personales reales, marcas internas de solucionario ni pistas ocultas en "visualPrompt" (en inglés, <=220 chars, sin texto impreso).
-3. Jamás infieras culpa, engaño ni diagnóstico por pausas de respuesta.
-Devuelve SOLO JSON válido en español (excepto visualPrompt en inglés):
-{"title":"<=68 chars","puckTrainingDrill":"2 frases <=220","caseHeading":"<=85","notices":["aviso1 <=75","aviso2 <=75","aviso3 <=75"],"firstLookCaption":"<=160","secondLookCaption":"<=160","secondLookChangeNote":"<=180","b17Summary":"<=130","b17Body":"<=340","r17Summary":"<=130","r17Body":"<=300","p22Summary":"<=130","p22Body":"<=300","t02Summary":"<=130","t02Body":"<=320","challengeTitle":"<=75","challengePrompt":"<=220","selfInclusionQuestion":"<=150","f31Body":"<=260","a31Body":"<=260","r31Body":"<=260","parteFirewallTitle":"<=75","parteFirewallExcerpt":"<=170","parteSigoTitle":"<=75","parteSigoExcerpt":"<=170","parteHeVueltoTitle":"<=75","parteHeVueltoExcerpt":"<=170","parteEspejoTitle":"<=75","parteEspejoExcerpt":"<=170","obsB17Title":"<=85","obsB17Excerpt":"<=180","obsParteTitle":"<=85","obsParteExcerpt":"<=180","obsDarPieTitle":"<=85","obsDarPieExcerpt":"<=180","visualPrompt":"english aesthetic illustration prompt <=220"}`;
+        const sysPuck = `Protocolo T42 v3 · Eres Puck, autor y guía formador.
+Forja un expediente de ficción coherente con los hechos deterministas recibidos y [RAG EDITORIAL PUCK]. No garantices la victoria: el recorrido puede quedar irresoluble por decisiones del jugador. Nunca alteres las pruebas canónicas ni inventes orígenes. No deduzcas culpa, engaño o diagnóstico de las pausas. No incluyas datos personales, solucionarios privados o texto de las fuentes de forma literal.
+Devuelve un objeto JSON válido con valores escritos por ti; estas son las CLAVES, no valores de ejemplo:
+title, puckTrainingDrill, caseHeading, notices (array de tres avisos), firstLookCaption, secondLookCaption, secondLookChangeNote, challengeTitle, challengePrompt, selfInclusionQuestion, f31Body, a31Body, r31Body, visualPrompt.
+Los títulos son breves; las leyendas y preguntas son frases completas. Los cuerpos de pruebas respetan exactamente los hechos recibidos. visualPrompt es inglés, sin texto impreso ni pista oculta. Nunca copies los nombres de las claves, restricciones de longitud ni instrucciones del formato como contenido.`;
 
-        const sysMiniyo = `Protocolo T42 v3 (<=8000 tok) · Eres Miniyo.v2 (DeepSeek R1 7B · :17003 · Control del laberinto /subroot, cortafuegos narrativo y reacción mimética).
-Tu misión: aportar variación narrativa de ambiente y coherencia de salas en /subroot (capítulo raíz, descripciones de salas y nota ambiental escena_recreada.txt en ${cwd}).
-PROHIBICIONES ESTRICTAS:
-1. NUNCA crees sucesos probatorios nuevos ni modifiques pruebas originales (F31, A31, R31) ni visualPrompt.
-2. NUNCA propongas comandos destructivos ni acciones fuera del aislamiento de red.
-Devuelve SOLO JSON válido en español:
-{"miniyoMutation":"2 frases <=220","rootTitle":"<=75","rootEpigraph":"<=130","rootParagraph1":"<=220","rootParagraph2":"<=220","dormiaTitle":"<=70","dormiaNarrative":"<=200","despertabaTitle":"<=70","despertabaNarrative":"<=200","parteTitle":"<=70","parteNarrative":"<=200","pieCompletoTitle":"<=70","pieCompletoNarrative":"<=180","pieCedoTitle":"<=70","pieCedoNarrative":"<=180","extraFileContent":"nota narrativa de sala <=340"}`;
+        const sysMiniyo = `Protocolo T42 v3 · Eres Miniyo.v2, narrador ambiental y cortafuegos narrativo de /subroot.
+Escribe literatura formativa extensa, en español, dirigida a estudiantes que deben leer, explorar, contrastar e interpretar. El premio es el viaje; no garantices que el jugador consiga salir. Haz una escena distinta para cada sala, con ambiente, tensión, distintas interpretaciones y preguntas abiertas, sin resolver el expediente. Sólo ambiente ficticio: nunca inventes hechos probatorios, resultados de comandos ni modifiques F31, A31, R31 o visualPrompt. No incluyas datos personales ni órdenes peligrosas.
+Devuelve un único objeto JSON válido. Las siguientes son CLAVES y requisitos, no valores de ejemplo:
+miniyoMutation (una descripción breve de la transformación), rootTitle, rootEpigraph, rootParagraph1, rootParagraph2, dormiaTitle, dormiaNarrative, despertabaTitle, despertabaNarrative, parteTitle, parteNarrative, pieCompletoTitle, pieCompletoNarrative, pieCedoTitle, pieCedoNarrative, extraFileContent.
+Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertura tendrá 600-1000 caracteres de prosa; cada narrativa de sala tendrá 500-900 caracteres de prosa distinta; extraFileContent será una lectura de 1000-1800 caracteres en varios párrafos. Finaliza cada texto con frases completas. No escribas cotas numéricas, nombres de campos, instrucciones ni marcadores de plantilla en los valores. No resumas la historia en una frase. No copies este enunciado: escribe el relato.`;
 
         let enginesCompleted = 0;
         const markEngineDone = (key: 'puck' | 'miniyo', label: string, ok: boolean) => {
@@ -6909,7 +7038,7 @@ Devuelve SOLO JSON válido en español:
             spec: miniyoSpec,
             systemPrompt: sysMiniyo,
             userPrompt: miniyoUserPrompt,
-            maxTokens: 1200,
+            maxTokens: 4096,
             timeoutMs: stageBudgetMs,
             temperature: llmTemperature,
             enableThinking: false,
@@ -6937,6 +7066,7 @@ Devuelve SOLO JSON válido en español:
           rejectReason: !rPuck.ok ? rPuck.rejectReason : undefined,
           extractJson: extractJsonFromLlmText,
           validate: (obj) => {
+            if ([obj.title, obj.puckTrainingDrill].some(isNarrativeTemplate)) return null;
             const checked = validatePuckDraftAgainstWorldPlan(obj, worldPlan);
             if (!checked.ok || !checked.validatedNarrative) {
               puckSemanticRejectDetail = `${checked.reason || 'schema_invalid'}: ${checked.detail || 'borrador rechazado'}`;
@@ -6984,7 +7114,7 @@ Devuelve SOLO JSON válido en español:
           extractJson: extractJsonFromLlmText,
           validate: (obj) => {
             const mutation = typeof obj.miniyoMutation === 'string' ? obj.miniyoMutation.trim() : '';
-            if (!mutation) return null;
+            if (!mutation || isNarrativeTemplate(mutation)) return null;
             return { obj, mutation };
           },
           localFallback: () => ({
@@ -7146,53 +7276,50 @@ Devuelve SOLO JSON válido en español:
       const a31SealedText = cleanStr(puckDraftRaw.a31Body, dLabFiles.file_a31 || `A31 · ${worldPlan.conflict.id} [originId=orig_a31_registro_local]`, 520);
       const r31SealedText = cleanStr(puckDraftRaw.r31Body, dLabFiles.file_r31 || `R31 · ${worldPlan.conflict.id} [originId=orig_r31_acuse_sellado]`, 520);
 
+      // Long readings are independently checked. A defective field never becomes a sealed chapter.
+      // Canonical facts and world/session authority remain exactly as before.
+      const readingFallbackKeys: string[] = [];
+      const reading = (key: Parameters<typeof academicReading>[0]) => {
+        const fallback = academicReading(key, worldPlan.conflict.fictionalObject);
+        const selected = selectAcademicReading(key, miniyoLabRaw[key], fallback);
+        if (selected.usedFallback && engine === 'gemma_local') {
+          readingFallbackKeys.push(key);
+        }
+        return selected.text;
+      };
+
       const recreatedLaberinto = {
         rootChapter: {
           title: cleanStr(miniyoLabRaw.rootTitle, motif.rootTitle, 90),
           epigraph: cleanStr(miniyoLabRaw.rootEpigraph, motif.rootEpigraph, 170),
-          narrative: [
-            cleanStr(miniyoLabRaw.rootParagraph1, `${puckTrainingDrill} ${miniyoMutation}`, 360),
-            cleanStr(
-              miniyoLabRaw.rootParagraph2,
-              `Orden de observación: ${worldPlan.conflict.observationOrder.join(' -> ')}. Consulta a Mariane tras inspeccionar hechos observables.`,
-              360,
-            ),
-          ],
+          narrative: [reading('rootParagraph1'), reading('rootParagraph2')],
         },
         rooms: {
           dir_dormia: {
             title: cleanStr(miniyoLabRaw.dormiaTitle, motif.dormiaTitle, 80),
             epigraph: '«Un pulso idéntico a las 00:00:00 acredita un temporizador, no una persona despierta.»',
-            narrative: [
-              cleanStr(miniyoLabRaw.dormiaNarrative, `Sala #${editionNumber} (${profileId.toUpperCase()}): revisa parte_0000_cron.txt sin asumir presencia humana.`, 280),
-            ],
+            narrative: [reading('dormiaNarrative')],
           },
           dir_despertaba: {
             title: cleanStr(miniyoLabRaw.despertabaTitle, motif.despertabaTitle, 80),
             epigraph: '«El silencio entre dos equipos puede significar una frontera cerrada o falta de cobertura.»',
-            narrative: [
-              cleanStr(miniyoLabRaw.despertabaNarrative, `Sala #${editionNumber} (${profileId.toUpperCase()}): lee bitacora_ausencia_red.txt antes de inferir intenciones.`, 280),
-            ],
+            narrative: [reading('despertabaNarrative')],
           },
           dir_parte_ausencia: {
             title: cleanStr(miniyoLabRaw.parteTitle, motif.parteTitle, 80),
             epigraph: '«Dos líneas vecinas en el índice pueden pertenecer a días distintos y a dos máquinas incomunicadas.»',
-            narrative: [
-              cleanStr(miniyoLabRaw.parteNarrative, `Caso #${editionNumber} (${worldPlan.conflict.id}): separa lo comprobado de lo que permanece indeterminado.`, 280),
-            ],
+            narrative: [reading('parteNarrative')],
           },
           dir_pie_completo: {
             title: cleanStr(miniyoLabRaw.pieCompletoTitle, motif.pieCompletoTitle, 80),
             epigraph: '«Completar la frase sin esperar al otro convierte la entrevista en un eco de tus propios datos.»',
-            narrative: [
-              cleanStr(miniyoLabRaw.pieCompletoNarrative, `Rama #${editionNumber}: evita dar por buena la primera respuesta apresurada del espejo.`, 260),
-            ],
+            narrative: [reading('pieCompletoNarrative')],
           },
           dir_pie_cedo: {
             title: cleanStr(miniyoLabRaw.pieCedoTitle, motif.pieCedoTitle, 80),
             epigraph: '«Solo al ceder el turno aparecen las tres pruebas independientes F31, A31 y R31.»',
             narrative: [
-              cleanStr(miniyoLabRaw.pieCedoNarrative, `Rama #${editionNumber} (${profileId.toUpperCase()}): coteja F31, A31 y R31 verificando sus orígenes independientes.`, 260),
+              reading('pieCedoNarrative'),
               `Pregunta de autoinclusión: «${selfInclusionQuestion}»`,
             ],
           },
@@ -7206,12 +7333,19 @@ Devuelve SOLO JSON válido en español:
         },
         extraFileName: deterministicWorldDraft.laberinto?.extraFileName || 'escena_recreada.txt',
         extraFileTargetCwd: cwd,
-        extraFileContent: cleanStr(
-          miniyoLabRaw.extraFileContent,
-          deterministicWorldDraft.laberinto?.extraFileContent || `ESCENA RECREADA #${editionNumber} · ${title}`,
-          700,
-        ),
+        extraFileContent: reading('extraFileContent'),
       };
+
+      if (readingFallbackKeys.length && engine === 'gemma_local') {
+        usedLocalFallback = true;
+        if (!fallbackReasons.some((reason) => reason.startsWith('miniyo:'))) {
+          fallbackReasons.push('miniyo:lectura_local:' + readingFallbackKeys.join(','));
+          fallbackNotices.push(
+            'Algunas lecturas no superaron la validación de prosa; se usa lectura editorial local en esas salas.',
+          );
+          enginesUsed.push('guion_local (lectura académica de respaldo)');
+        }
+      }
 
       const recreatedPruebas = {
         challengeTitle: cleanStr(puckDraftRaw.challengeTitle, motif.challengeTitle, 90),
@@ -7439,7 +7573,11 @@ Devuelve SOLO JSON válido en español:
             withheldHiddenReferencesCount: alawiseLiteraryRag.withheldHiddenReferencesCount,
             citations: alawiseLiteraryRag.hits,
           },
+          alawiseRag: puckAlaWiseReceipt,
+          foxRag: puckFoxReceipt,
           ragStats: {
+            alawise: puckAlaWiseReceipt,
+            fox: puckFoxReceipt,
             puck: {
               cardsUsed: puckEditorialRag.cardIds.length,
               cardIds: puckEditorialRag.cardIds,
@@ -8516,7 +8654,7 @@ Devuelve SOLO JSON válido en español:
     const sysPrompt =
       character === 'Mariane'
         ? `Eres Mariane (continuidad narrativa y protagonista del cotejo en ${EI_GO_RELEASE}, UN SOLO BANDO FIJO).
-LÓGICA DEL JUEGO: El jugador o equipo NO resuelve el cerco por su cuenta; te ayudan pasándote pruebas e indicaciones para que TÚ ejecutes el cerco contra Miniyo.v2.
+LÓGICA DEL JUEGO: El jugador o equipo te ayuda pasándote pruebas e indicaciones para explorar el cerco contra Miniyo.v2. No garantices su cierre ni fuerces una salida.
 Habla en primera persona (máx 3 frases en español), agradece o evalúa la indicación recibida, nunca inventes ni reveles evidencias fuera de [${seenEvidenceIds.join(', ') || 'ninguna'}], y termina con una pregunta breve en formato prompt pidiendo el siguiente paso o prueba. Sin sermones ni razonamiento interno.
 ${hrBlock}`
         : character === 'Miniyo.v2'
@@ -8571,6 +8709,46 @@ ${hrBlock}`
 
   // Proactive step-by-step Mariane prompt endpoint (Gemma 3 12B :17001 · un solo bando fijo · zero cloud fallback)
   app.post('/api/phase2/mariane-step', async (req, res) => {
+    if (req.body?.anecdoteOnly === true) {
+      // Public form, no game data: the same rate-limited Mariane endpoint.
+      const input = req.body as Record<string, unknown>;
+      const profile = anecdoteProfile(input.branch);
+      const variant = input.variant ?? 0;
+      if (
+        !profile ||
+        typeof variant !== 'number' ||
+        !Number.isInteger(variant) ||
+        variant < 0 ||
+        variant > 8 ||
+        Object.keys(input).some((key) => !['anecdoteOnly', 'branch', 'variant'].includes(key))
+      ) {
+        res.status(400).json({ ok: false, error: 'Sólo se admite la disciplina para el anecdotario.' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      const result = await composeMarianeAnecdote(
+        profile,
+        { alawise: alawiseRagClient, fox: foxRagClient },
+        async (systemPrompt, userPrompt) => {
+          const response = await callExcaliburLlamaServer({
+            spec: getConfiguredExcaliburModelSpec('local_gemma'),
+            systemPrompt,
+            userPrompt,
+            maxTokens: 420,
+            timeoutMs: Math.min(effectiveAppLlmTimeoutMs, 45000),
+            temperature: 0.35,
+            enableThinking: false,
+            expectJson: true,
+          });
+          if (!response.ok) throw Error('Mariane local unavailable');
+          return extractJsonFromLlmText(response.rawText);
+        },
+        variant,
+      );
+      res.json(result);
+      return;
+    }
+
     const body = (req.body || {}) as {
       configuredProvider?: string;
       sceneId?: string;
@@ -8615,8 +8793,8 @@ ${hrBlock}`
 
     const spec = EXCALIBUR_LOCAL_MODELS[requestedProvider as ExcaliburLocalModelId];
     const hrBlock = loadHrSharedSnippets();
-    const sysPrompt = `Eres Mariane (Gemma 3 12B · Data mining, triaje, cotejo y resolución con el jugador · UN SOLO BANDO FIJO en ${EI_GO_RELEASE}).
-LÓGICA CENTRAL DEL JUEGO: El jugador o los jugadores NO resuelven el cerco solos; te ayudan pasándote pruebas, señales y decisiones para que TÚ resuelvas el cerco frente a Miniyo.v2.
+    const sysPrompt = `Eres Mariane (Gemma 3 12B · Orientación formativa, cotejo y resolución con el jugador · UN SOLO BANDO FIJO en ${EI_GO_RELEASE}).
+LÓGICA CENTRAL DEL JUEGO: El jugador o los jugadores te ayudan pasándote pruebas, señales y decisiones para explorar el cerco frente a Miniyo.v2. No garantices su cierre ni fuerces una salida cuando la aventura no tenga solución.
 En cada movimiento del cerco respondes en primera persona en dos líneas claras en español:
 - Línea 1: una frase breve reconociendo la ayuda recién recibida y respondiendo a la reacción de Miniyo.v2.
 - Línea 2: una pregunta directa (que empiece por ¿ y termine en ?) pidiendo al jugador o equipo tu siguiente pista, folio o autorización.

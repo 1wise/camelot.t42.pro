@@ -167,7 +167,7 @@ export function TerminalWorkspace({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault();
       const res = getTabCompletions(commandInput, state);
       setCommandInput(res.completed);
@@ -451,7 +451,7 @@ export function TerminalWorkspace({
                   <div className="space-y-2.5 text-xs leading-relaxed">
                     <div className="rounded-lg border border-[#363f32] bg-[#141914] p-3 space-y-1">
                       <p className="font-terminal text-[10px] uppercase tracking-wider text-[#e1be7a]">
-                        Mariane (Gemma 3 12B :17001 · Data mining, triaje y cotejo observado)
+                        Mariane · Orientación formativa (Gemma 3 12B :17001 · Investigación humana y cotejo)
                       </p>
                       <p className="text-[#f3eddc]">
                         {delirium.level >= 2

@@ -527,9 +527,11 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
                 content: JSON.stringify({
                   miniyoMutation: 'Los pasillos de /subroot murmuran ecos de espejo sin tocar los folios.',
                   rootTitle: 'Pasillo resonante de Miniyo.v2',
+                  rootParagraph1: '<=220',
+                  rootParagraph2: '<=220',
                   f31Body: 'MUTACION_PROHIBIDA_MINIYOV2',
                   visualPrompt: 'HACKED_VISUAL_PROMPT_BY_MINIYOV2',
-                  extraFileContent: 'Nota ambiental de sala generada por Miniyo.v2.',
+                  extraFileContent: 'nota narrativa de sala ≤340',
                 }),
               },
             },
@@ -577,7 +579,8 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
         visualPrompt: string;
         recreatedWorld: {
           laberinto: {
-            rootChapter: { title: string };
+            rootChapter: { title: string; narrative: string[] };
+            extraFileContent: string;
             files: { file_f31: string; file_a31: string; file_r31: string };
           };
         };
@@ -586,6 +589,9 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
       assert.equal(mockPuck.hits, 1);
       assert.equal(mockMiniyo.hits, 1);
       assert.equal(data.recreatedWorld.laberinto.rootChapter.title, 'Pasillo resonante de Miniyo.v2');
+      assert.ok(data.recreatedWorld.laberinto.rootChapter.narrative.every((p) => p.length >= 450 && !p.includes('<=220')));
+      assert.ok(data.recreatedWorld.laberinto.extraFileContent.length >= 900);
+      assert.ok(!data.recreatedWorld.laberinto.extraFileContent.includes('≤340'));
       assert.equal(data.recreatedWorld.laberinto.files.file_f31, 'F31_ORIGINAL_PUCK_INTACTO');
       assert.equal(data.recreatedWorld.laberinto.files.file_a31, 'A31_ORIGINAL_PUCK_INTACTO');
       assert.equal(data.recreatedWorld.laberinto.files.file_r31, 'R31_ORIGINAL_PUCK_INTACTO');
@@ -890,6 +896,7 @@ describe('T42 v3 · Puertas de aceptación de reasignación de motores y RAG de 
       assert.equal(data.usedLocalFallback, true);
       assert.ok(data.fallbackReasons.includes('miniyo:truncated_json'), 'Debe clasificar el JSON truncado como truncated_json');
       assert.match(String(data.fallbackNotice || ''), /no generado por modelo/i);
+      assert.equal(mockMiniyoTrunc.receivedPayloads[0].max_tokens, 4096);
       assert.equal(data.telemetryMatrix.stageBudgetMs, 135_000, 'No debe recortar el presupuesto por etapa a 85s');
       assert.equal(data.telemetryMatrix.marianeInvokedDuringForge, false);
     } finally {

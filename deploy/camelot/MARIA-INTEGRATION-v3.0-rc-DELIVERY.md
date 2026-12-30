@@ -1,9 +1,10 @@
 # Entrega Integración María / Studio · `v3.0-rc.2`
 
 - **Versión**: `3.0.0-rc.2`
-- **Build ID**: `t42-v3.0-rc.2-2026-12-27`
+- **Build ID**: `t42-v3.0-rc.2-2026-12-28`
 - **Release tag**: `v3.0-rc.2-alawise`
-- **Contratos cubiertos**: `integracion/Maria/README.md` (`v3.0-rc`) + `integracion/Maria/alawise-rag-lengua-original.md` (actualización 27-12-2026).
+- **Contratos cubiertos**: `integracion/Maria/README.md` (`v3.0-rc`), `integracion/Maria/alawise-rag-lengua-original.md`, `integracion/Maria/continuidad-v3-2026-12-28.md` y `integracion/Maria/alawise-api-candidate.md` (actualización Git 28-12-2026). `integracion/Maria/v3.1-modelos-api.md` se sincroniza únicamente como **propuesta futura no implementada**.
+- **Resultado automatizado local**: **57/57 pruebas PASS** (`npm test`), TypeScript (`tsc --noEmit`) y build Vite correctos.
 - **Estado de despliegue**: **NO DESPLEGADO**. El despliegue previo permanece intacto. Esta entrega cubre exclusivamente código, contratos, fixtures sintéticas y pruebas automatizadas en entorno aislado; no sustituye un paquete real firmado de AlaWise ni autoriza despliegue en producción hasta completar la validación privada en Camelot y Excalibur.
 
 ---

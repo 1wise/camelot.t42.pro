@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { MarianeAnecdotePanel } from './MarianeAnecdotePanel';
 import {
   AlertTriangle,
   BookOpen,
@@ -57,7 +58,7 @@ const ENGINE_OPTIONS: Array<{ id: FoxGuideEngine; label: string; hint: string }>
 ];
 
 const LOCAL_MODEL_OPTIONS: Array<{ id: LocalLlmModelId; label: string }> = [
-  { id: 'local_gemma', label: 'Gemma 3 12B (:17001) · Mariane (Data mining, triaje y cotejo · 3-RAG)' },
+  { id: 'local_gemma', label: 'Gemma 3 12B (:17001) · Mariane · Orientación formativa (Investigación humana y cotejo)' },
   { id: 'local_deepseek', label: 'DeepSeek R1 7B (:17003) · Miniyo.v2 (Control del laberinto /subroot · mimético)' },
   { id: 'local_gpt_oss', label: 'GPT-OSS 20B (:17005) · Puck (Autor y guía formador · Motor de Historias)' },
   { id: 'local_ministral', label: 'Ministral 3 8B (:17004) · Margen' },
@@ -141,7 +142,7 @@ export function FoxGuidePanel({
 
   return (
     <section
-      aria-label="Consulta a Mariane (Gemma 3 12B · Data mining y cotejo) · Protocolo v3"
+      aria-label="Consulta a Mariane · Orientación formativa (Gemma 3 12B · Investigación humana y cotejo) · Protocolo v3"
       className="rounded-xl border border-[#454d40] bg-[#1c231b] p-4 sm:p-5 space-y-3.5"
     >
       {/* Top Row: Fox identity + Engine segmented selector */}
@@ -149,7 +150,7 @@ export function FoxGuidePanel({
         <div className="space-y-0.5">
           <div className="flex items-center gap-2 font-terminal text-xs text-[#e1be7a]">
             <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Mariane · Data mining y cotejo (Gemma 3 12B + 3-RAG analítico) · ≤8000 tok</span>
+            <span>Mariane · Orientación formativa (Gemma 3 12B · Investigación humana y cotejo) · ≤8000 tok</span>
           </div>
           <p className="font-terminal text-[11px] text-[#c6c8b6] tabular-nums">
             Pasos guiados: {foxCompanion.guidedMovesCount} · Sala: {state.cwd} · Libro vivo #{state.livingBook.rewriteCount}
@@ -208,9 +209,9 @@ export function FoxGuidePanel({
         <div className="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Corpus RAG de Mariane">
           {(
             [
-              { id: 'story', label: 'Historia (RAG Mariane)' },
-              { id: 'qwen_triage', label: 'Mariane Triaje (Human Research)' },
-              { id: 'qwen_formacion', label: 'Mariane Formación (Linux Foundation)' },
+              { id: 'story', label: 'Historia (Orientación formativa)' },
+              { id: 'qwen_triage', label: 'Investigación humana' },
+              { id: 'qwen_formacion', label: 'Formación Linux (Linux Foundation)' },
               { id: 'core_alawise', label: 'Core (Biblioteca Alawise)' },
             ] as const
           ).map((m) => (
@@ -395,8 +396,9 @@ export function FoxGuidePanel({
               <span>Puck (GPT-OSS :17005 · Autor/Historias) · Mariane (Gemma 3 12B :17001 · Cotejo/3-RAG) · Miniyo.v2 (DeepSeek :17003 · Laberinto)</span>
             </div>
             <p className="text-xs leading-relaxed text-[#f3eddc]">
-              «Soy Mariane; contigo cotejo hechos observados con mis tres corpus analíticos aislados (Triaje Humano, Formación Linux y Core Alawise)
-              mientras Puck construye el expediente y las pruebas. Indícame qué comprobar o elige corpus arriba.»
+              «Soy Mariane · Orientación formativa. Cotejemos lo que ya has observado con mis bibliotecas separadas de
+              Investigación humana, Formación Linux y Core Alawise mientras Puck construye el expediente y las pruebas.
+              Indícame qué comprobar o elige biblioteca arriba.»
             </p>
           </>
         )}
@@ -526,7 +528,7 @@ export function FoxGuidePanel({
               {(
                 [
                   { voice: 'Puck', label: '+ Puck · Autor (GPT-OSS :17005 · Historias)', title: 'Autor y guía formador · Motor de Historias y RAG Puck' },
-                  { voice: 'Mariane', label: '+ Mariane · Cotejo (Gemma 3 12B :17001)', title: 'Data mining, triaje y cotejo sobre hechos observados' },
+                  { voice: 'Mariane', label: '+ Mariane · Orientación formativa (Gemma 3 12B :17001)', title: 'Orientación formativa · Investigación humana · Cotejemos lo que ya has observado' },
                   { voice: 'Miniyo.v2', label: '+ Miniyo.v2 · Laberinto (DeepSeek :17003)', title: 'Control del laberinto /subroot, cortafuegos narrativo y reacción mimética' },
                 ] as const
               ).map((item) => (
@@ -545,6 +547,7 @@ export function FoxGuidePanel({
           )}
         </div>
       )}
+      <MarianeAnecdotePanel profile={state.trainingProfile} />
     </section>
   );
 }

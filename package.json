@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/puck-rag.test.mjs && tsx --test tests/camelot-review-acceptance.test.ts tests/fox-top144-puck-tree.test.ts tests/mariane-cerco-prompt.test.ts tests/unified-world-vm.test.ts tests/puck-v3-reassignment.test.ts tests/maria-integration-v3rc.test.ts tests/alawise-rag-original-lang.test.ts"
+    "test": "node --test tests/puck-rag.test.mjs && tsx --test tests/camelot-review-acceptance.test.ts tests/fox-top144-puck-tree.test.ts tests/mariane-cerco-prompt.test.ts tests/unified-world-vm.test.ts tests/puck-v3-reassignment.test.ts tests/maria-integration-v3rc.test.ts tests/alawise-rag-original-lang.test.ts tests/continuidad-v3-2026-12-28.test.ts tests/fox-rag-client.test.ts tests/mariane-anecdote.test.ts tests/academic-reading.test.ts tests/narrative-display.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

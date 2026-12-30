@@ -59,10 +59,10 @@ const SAMPLE_QUERIES: Array<{
   hint: string;
 }> = [
   {
-    label: 'Triaje · ACH y sesgos',
+    label: 'Investigación humana · ACH y sesgos',
     mode: 'qwen_triage',
     incCor: 0,
-    query: 'como aplicar ACH de Heuer y evitar sesgo de anclaje en triaje SEV-1',
+    query: 'como aplicar ACH de Heuer y evitar sesgo de anclaje en crisis SEV-1',
     hint: 'Recupera protocolo ACH, ODNI ICD 203 y matriz de severidad',
   },
   {
@@ -185,7 +185,7 @@ export function DualRagEducationalSection() {
             Arquitectura 3-RAG · Directrices 1wise / AlaWise ({manifest?.version || '2026.12.1'}) · Compuerta Legal SPDX
           </p>
           <h2 id="dual-rag-edu-title" className="font-editorial text-2xl font-semibold text-[#f3eddc]">
-            4. Directrices de Triaje Humano, Formación Linux y Biblioteca Core Alawise (Mariane · Gemma 3 12B)
+            4. Directrices de Investigación Humana, Formación Linux y Biblioteca Core Alawise (Mariane · Orientación formativa)
           </h2>
           <p className="text-sm leading-relaxed text-[#c6c8b6]">
             En <code className="text-[#f3eddc]">labyrinth.t42.pro</code>, Mariane (Gemma 3 12B en{' '}
@@ -220,7 +220,7 @@ export function DualRagEducationalSection() {
             <div className="flex items-center gap-2 text-[#e1be7a]">
               <Scale className="h-4 w-4 shrink-0" aria-hidden="true" />
               <h3 className="font-editorial text-lg font-semibold text-[#f3eddc]">
-                A. Triaje e Investigación Humana (<code>mariane_triage</code>)
+                A. Investigación Humana (<code>mariane_triage</code>)
               </h3>
             </div>
             <span className="font-terminal text-[10px] text-[#c6c8b6]">T=0.7 · top_p=0.8 · think=false</span>
@@ -418,7 +418,7 @@ export function DualRagEducationalSection() {
                   ragMode === 'qwen_triage' ? 'bg-[#e1be7a] text-[#141914]' : 'text-[#c6c8b6] hover:text-[#f3eddc]'
                 }`}
               >
-                Mariane Triaje
+                Investigación humana
               </button>
               <button
                 type="button"

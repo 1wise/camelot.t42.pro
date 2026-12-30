@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MarianeAnecdotePanel } from './MarianeAnecdotePanel';
 import {
   BookOpen,
   CheckCircle2,
@@ -2418,6 +2419,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
 
                     <h3 className="mt-1 font-serif text-base font-semibold">{latestMarianeStep.headline}</h3>
                     <p className={`mt-1 text-sm leading-relaxed ${theme.textPrimary}`}>{latestMarianeStep.message}</p>
+                    <MarianeAnecdotePanel profile={session.activeBranch} />
 
                     {/* Active Prompt Line asking player(s) to guide Mariane */}
                     <div
@@ -2579,6 +2581,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
                   <div>
                     <div className="font-serif text-base font-semibold">{latestMarianeStep.headline}</div>
                     <p className={`mt-1 text-sm leading-relaxed ${theme.textPrimary}`}>{latestMarianeStep.message}</p>
+                    <MarianeAnecdotePanel profile={session.activeBranch} />
                     <div
                       className={`mt-2 rounded-lg border px-2.5 py-2 font-mono text-[11px] leading-relaxed ${
                         isDarkTheme

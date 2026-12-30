@@ -10,6 +10,15 @@ import { applyLivingBookRewrite, classifyShellMoveForRewrite } from './livingLab
 import { applyIntegrityDamage, assessDeliriumState, distortTextForDelirium } from './delirium';
 import { buildVfsForPhase, listVisibleChildren, normalizePath, resolveNode, type VfsNode } from './vfs';
 import { resolveObservation } from './worldContent';
+import {
+  CONSOLE_VERB_ALIASES,
+  NATIVE_AND_ALIASED_COMMANDS,
+  completeConsoleInputPure,
+  normalizeConsoleCommandVerb,
+  type NativeNavigationVerb,
+} from './consoleAliases';
+
+export { CONSOLE_VERB_ALIASES, normalizeConsoleCommandVerb, type NativeNavigationVerb };
 
 export interface ShellExecutionResult {
   nextState: GameState;
@@ -20,23 +29,7 @@ export interface ShellExecutionResult {
   sabotageTrapAction?: string;
 }
 
-const KNOWN_COMMANDS = [
-  'ls',
-  '\\ls',
-  'cd',
-  'cat',
-  'alias',
-  'unalias',
-  'pwd',
-  'volver_campamento',
-  'salir_de_subroot',
-  'autoinclusion',
-  'alpine_check_net',
-  'alpine_lock_ro',
-  'audiencia',
-  'clear',
-  'help',
-];
+const KNOWN_COMMANDS = [...NATIVE_AND_ALIASED_COMMANDS];
 
 const DESTRUCTIVE_PATTERNS = [
   /\brm\s+(-[rf]+|--force)/i,
@@ -80,45 +73,13 @@ export function getTabCompletions(
     dayNumber: state.expedition.dayNumber,
   });
 
-  if (!trimmedStart.includes(' ')) {
-    const matches = KNOWN_COMMANDS.filter((c) => c.startsWith(trimmedStart));
-    if (matches.length === 1) return { completed: `${matches[0]} `, candidates: matches };
-    return { completed: input, candidates: matches };
-  }
-
-  const parts = trimmedStart.split(/\s+/);
-  const cmd = parts[0];
-  const rawArg = parts.slice(1).join(' ');
+  const rawArg = trimmedStart.includes(' ') ? trimmedStart.split(/\s+/).slice(1).join(' ') : '';
   const prefix = rawArg.toLowerCase();
-
-  if (cmd === 'unalias') {
-    const aliasOpts = ['ls', 'cat', 'ps'].filter((a) => a.startsWith(prefix));
-    if (aliasOpts.length === 1) return { completed: `unalias ${aliasOpts[0]}`, candidates: aliasOpts };
-    return { completed: input, candidates: aliasOpts };
-  }
-
   const visibleNames = children
     .filter((n) => !(n.hiddenByAlias && lsAliasActive && !prefix.startsWith('.')))
     .map((n) => (n.type === 'dir' ? `${n.name}/` : n.name));
 
-  const matches = visibleNames.filter((name) => name.toLowerCase().startsWith(prefix));
-  if (matches.length === 1) {
-    return { completed: `${cmd} ${matches[0]}`, candidates: matches };
-  }
-  if (matches.length > 1) {
-    // Encuentra prefijo común más largo (ej. Al_recibir_el_pie_)
-    let common = matches[0];
-    for (const m of matches.slice(1)) {
-      let i = 0;
-      while (i < common.length && i < m.length && common[i] === m[i]) i++;
-      common = common.slice(0, i);
-    }
-    return {
-      completed: common.length > rawArg.length ? `${cmd} ${common}` : input,
-      candidates: matches,
-    };
-  }
-  return { completed: input, candidates: [] };
+  return completeConsoleInputPure(input, visibleNames, KNOWN_COMMANDS);
 }
 
 function registerObservations(state: GameState, obsIds: string[] | undefined): {
@@ -238,7 +199,8 @@ function executeShellCommandCore(rawCommand: string, state: GameState): ShellExe
     };
   }
 
-  const tokens = trimmed.split(/\s+/);
+  const normalizedInput = normalizeConsoleCommandVerb(trimmed);
+  const tokens = normalizedInput.normalizedCommand.split(/\s+/);
   const cmd = tokens[0];
   const arg = tokens.slice(1).join(' ');
   const currentDelirium = assessDeliriumState(state);
@@ -265,9 +227,11 @@ function executeShellCommandCore(rawCommand: string, state: GameState): ShellExe
         'system',
         [
           'Comandos disponibles en /subroot (BusyBox ash · bebe):',
-          '  ls / \\ls -la         -> Listar ramas (\\ls evita el alias ocultador)',
-          '  cd <carpeta>         -> Entrar en una rama (usa [Tab] para autocompletar)',
-          '  cat <archivo>        -> Leer un registro o nota fechada (-1 op)',
+          '  ls / \\ls -la         -> Listar ramas (alias: list-directory, listar-directorio, llistar-directori, lister-repertoire)',
+          '  cd <carpeta>         -> Entrar en rama (alias: change-directory, cambiar-directorio, canviar-directori, changer-repertoire)',
+          '  pwd                  -> Mostrar ruta actual (alias: print-working-directory, mostrar-directorio-actual, mostrar-directori-actual, afficher-repertoire-courant)',
+          '  cat <archivo>        -> Leer registro (-1 op · alias: read-file, leer-archivo, llegir-fitxer, lire-fichier)',
+          '  [Tab] / [Shift+Tab]  -> [Tab] autocompleta sin ejecutar · [Enter] ejecuta · [Shift+Tab] sale del campo',
           '  alias / unalias ls   -> Auditar y desactivar filtros en sesión (-1 op)',
           '  autoinclusion <txt>  -> Registrar «¿Qué escribí yo al contar?» en Dar el pie',
           '  alpine_check_net     -> Comprobación reversible de red en Alpine (-2 ops)',
@@ -801,7 +765,8 @@ function executeShellCommandCore(rawCommand: string, state: GameState): ShellExe
 export function executeShellCommand(rawCommand: string, state: GameState): ShellExecutionResult {
   const result = executeShellCommandCore(rawCommand, state);
   const trimmed = rawCommand.trim();
-  const firstToken = trimmed.split(/\s+/)[0]?.toLowerCase() ?? '';
+  const normalized = normalizeConsoleCommandVerb(trimmed);
+  const firstToken = normalized.normalizedVerb.toLowerCase();
 
   if (
     !trimmed ||
@@ -815,7 +780,7 @@ export function executeShellCommand(rawCommand: string, state: GameState): Shell
 
   const finalStateChecked = applyIntegrityDamage(result.nextState, 0);
   const deliriumAfter = assessDeliriumState(finalStateChecked);
-  const moveSpec = classifyShellMoveForRewrite(trimmed, state, finalStateChecked);
+  const moveSpec = classifyShellMoveForRewrite(normalized.normalizedCommand, state, finalStateChecked);
   const nextLivingBook = applyLivingBookRewrite(finalStateChecked.livingBook, moveSpec);
 
   const rewriteText =

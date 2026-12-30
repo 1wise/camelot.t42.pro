@@ -850,7 +850,7 @@ export const VERIFIED_EXCALIBUR_ROUTES: Record<
   Mariane: {
     provider: 'local_gemma',
     route: 'http://127.0.10.1:17001/v1 (llama-gemma.service)',
-    task: 'Data mining, triaje, cotejo y resolución con el jugador sobre hechos observados (3-RAG analítico)',
+    task: 'Mariane · Orientación formativa · Investigación humana y cotejo sobre hechos observados',
     model: 'gemma-3-12b-it-Q4_K_M.gguf',
   },
   'Miniyo.v2': {
