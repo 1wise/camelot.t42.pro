@@ -1,0 +1,208 @@
+--- a/server.ts
++++ b/server.ts
+@@ -52,6 +52,7 @@
+   type MarianeConsultResponse,
+ } from './src/server/engineRolePolicy.ts';
+ import { AlaWiseRagClient } from './src/server/alawiseRagClient.ts';
++import { FoxRagClient } from './src/server/foxRagClient.ts';
+ import { resolveFoxContinuity, projectFoxFormativeReceipt } from './src/server/foxContinuity.ts';
+ import { buildMinimalPuckSceneInput } from './src/engine/portableArtifacts.ts';
+ import {
+@@ -670,11 +671,13 @@
+   localLlmTimeoutMsOverride?: number;
+   privateStateDirOverride?: string;
+   alawiseRagClientOverride?: AlaWiseRagClient;
++  foxRagClientOverride?: FoxRagClient;
+   top144CatalogOverride?: Top144CatalogBundle;
+ }
+ 
+ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promise<express.Express> {
+   const alawiseRag = options?.alawiseRagClientOverride ?? AlaWiseRagClient.fromEnvironment();
++  const foxRag = options?.foxRagClientOverride ?? FoxRagClient.fromEnvironment();
+   const despachoPrivateStore = options?.privateStateDirOverride
+     ? new DespachoPrivateStore(options.privateStateDirOverride)
+     : defaultDespachoPrivateStore;
+@@ -891,7 +894,7 @@
+     };
+   };
+ 
+-  const BUILD_ID = 't42-v3.0-rc.1-fox-orientacion-2026-12-28';
++  const BUILD_ID = 't42-v3.0-rc.1-fox-rag-api-2026-12-30';
+ 
+   app.get('/api/health', async (req, res) => {
+     const ragStatus = ragStore.getStatus();
+@@ -967,6 +970,7 @@
+       narrativeFinalOnlyPatch: 'T42-3.0-rc-final-only',
+       puckRag: puckEditorialHealth,
+       alawiseRag: alawiseRag.configuration(),
++      foxRag: foxRag.configuration(),
+       top144Catalogs: top144Health,
+       rag: {
+         puckCards: puckEditorialHealth.cardsCount,
+@@ -1785,7 +1789,10 @@
+       return;
+     }
+ 
+-    const alawiseAnalyticalRag = await alawiseRag.retrieve(resolveTrainingProfile(record.profileId), 'mariane_analysis');
++    const [alawiseAnalyticalRag, foxAnalyticalRag] = await Promise.all([
++      alawiseRag.retrieve(resolveTrainingProfile(record.profileId), 'mariane_analysis'),
++      foxRag.retrieve(resolveTrainingProfile(record.profileId), 'mariane_analysis'),
++    ]);
+     const marianeSpec = getConfiguredExcaliburModelSpec('local_gemma');
+     const sysPrompt = `Protocolo T42 v3 · Eres Mariane (Gemma 3 12B · :17001 · Orientación formativa, cotejo y resolución con el jugador).
+ REGLAS ESTRICTAS:
+@@ -1798,6 +1805,7 @@
+     const userPrompt = [
+       analyticalRag.promptBlock || '',
+       alawiseAnalyticalRag.promptBlock,
++      foxAnalyticalRag.promptBlock,
+       `EXPEDIENTE_OBSERVADO: worldId=${record.worldId} expedienteId=${record.expedienteId} rev=${record.journeyRevision}`,
+       `HECHOS_OBSERVADOS (${observedFactsList.length}):`,
+       ...(observedFactsList.length > 0
+@@ -1887,6 +1895,7 @@
+       message: resolved.value.message,
+       promptQuestion: resolved.value.promptQuestion,
+       alawiseRag: alawiseAnalyticalRag.receipt,
++      foxRag: foxAnalyticalRag.receipt,
+       source: resolved.usedLocalFallback ? 'guion_local' : 'local_gemma',
+       usedLocalFallback: resolved.usedLocalFallback,
+       ...(resolved.fallbackReason ? { fallbackReason: resolved.fallbackReason } : {}),
+@@ -6713,15 +6722,16 @@
+       let puckDraftRaw: Record<string, unknown> = {};
+       let miniyoLabRaw: Record<string, unknown> = {};
+ 
+-      const alawiseNarrativeRag = engine === 'gemma_local' && existingRecordForSeed
+-        ? await alawiseRag.retrieve(profileId, 'puck_narrative')
+-        : null;
++      const [alawiseNarrativeRag, foxNarrativeRag] = engine === 'gemma_local' && existingRecordForSeed
++        ? await Promise.all([alawiseRag.retrieve(profileId, 'puck_narrative'), foxRag.retrieve(profileId, 'puck_narrative')])
++        : [null, null];
+ 
+       // Privacidad y minimización de entrada a Puck (Sección 3.5): solo RAG Puck + lore histórico + resumen ficticio acotado
+       const puckUserPrompt = [
+         puckEditorialRag.block,
+         ...(puckHistoricalLoreRag.block ? [puckHistoricalLoreRag.block] : []),
+         ...(alawiseNarrativeRag?.promptBlock ? [alawiseNarrativeRag.promptBlock] : []),
++        ...(foxNarrativeRag?.promptBlock ? [foxNarrativeRag.promptBlock] : []),
+         sharedContext,
+       ].join('\n\n');
+ 
+@@ -7412,6 +7422,7 @@
+           },
+           ragStats: {
+             alawise: alawiseNarrativeRag?.receipt ?? { status: 'not_requested', fragments: 0, corpusVersion: null },
++            fox: foxNarrativeRag?.receipt ?? { status: 'not_requested', fragments: 0, contextSha256: null },
+             puck: {
+               cardsUsed: puckEditorialRag.cardIds.length,
+               cardIds: puckEditorialRag.cardIds,
+--- a/src/server/engineRolePolicy.ts
++++ b/src/server/engineRolePolicy.ts
+@@ -720,6 +720,7 @@
+     licenseSpdx: string;
+   }>;
+   alawiseRag?: { status: 'disabled' | 'unavailable' | 'empty' | 'retrieved'; corpusVersion: string | null; profile: string; profileVersion: string | null; fragments: number };
++  foxRag?: import('./foxRagClient.ts').FoxRagReceipt;
+   competingHypotheses: string[];
+   nextVerificationCheck: string;
+   unknowns: string[];
+--- a/tests/maria-integration-v3rc.test.ts
++++ b/tests/maria-integration-v3rc.test.ts
+@@ -24,6 +24,7 @@
+ 
+ import { createT42ExpressApp } from '../server.ts';
+ import { AlaWiseRagClient } from '../src/server/alawiseRagClient.ts';
++import { FoxRagClient } from '../src/server/foxRagClient.ts';
+ import {
+   buildMinimalPuckSceneInput,
+   detectPortableArtifactKind,
+@@ -254,11 +255,12 @@
+   local_gemma?: string;
+   local_gpt_oss?: string;
+   local_deepseek?: string;
+-}, alawiseRagClientOverride?: AlaWiseRagClient) {
++}, alawiseRagClientOverride?: AlaWiseRagClient, foxRagClientOverride?: FoxRagClient) {
+   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 't42-maria-v3rc-'));
+   const app = await createT42ExpressApp({
+     privateStateDirOverride: tmpDir,
+     alawiseRagClientOverride,
++    foxRagClientOverride,
+     ...(localLlmBaseUrlsOverride ? { localLlmBaseUrlsOverride } : {}),
+   });
+   const srv = http.createServer(app);
+@@ -292,7 +294,7 @@
+ 
+       assert.equal(health.ok, true);
+       assert.equal(health.version, '3.0.0-rc.1');
+-      assert.equal(health.buildId, 't42-v3.0-rc.1-fox-orientacion-2026-12-28');
++      assert.equal(health.buildId, 't42-v3.0-rc.1-fox-rag-api-2026-12-30');
+       assert.equal(health.storyEngine, 'local_gpt_oss');
+       assert.equal(health.analyticalEngine, 'local_gemma');
+       assert.equal(health.labyrinthEngine, 'local_deepseek');
+@@ -309,7 +311,7 @@
+ 
+       assert.equal(plat.storyEngine, 'local_gpt_oss');
+       assert.equal(plat.nativeSshImplemented, false);
+-      assert.equal(plat.buildId, 't42-v3.0-rc.1-fox-orientacion-2026-12-28');
++      assert.equal(plat.buildId, 't42-v3.0-rc.1-fox-rag-api-2026-12-30');
+ 
+       const serialized = JSON.stringify({ health, plat });
+       assert.equal(/BEGIN OPENSSH PRIVATE KEY|BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}/.test(serialized), false);
+@@ -870,10 +872,23 @@
+           {...validHit, chunkId:'context-only-blocked', source:{...validHit.source,contextOnly:true}},
+         ]}), {status:200});
+       });
++    const foxRequests: Array<Record<string, unknown>> = [];
++    const foxTextPuck = 'SYNTHETIC FOX ATLAS ONLY';
++    const foxTextMariane = 'SYNTHETIC FOX DOCUMENT ONLY';
++    const foxClient = new FoxRagClient('b'.repeat(64),true,async (url,init)=>{
++      assert.equal(url,'http://127.0.0.1:8790/api/v1/labyrinth/rag');
++      const input=JSON.parse(String(init?.body));foxRequests.push(input);
++      const isPuck=input.purpose==='puck_narrative';
++      const collection=isPuck?'atlas':'observatorio';
++      const text=isPuck?foxTextPuck:foxTextMariane;
++      const hits=[{id:isPuck?'CRIT-001':'a'.repeat(64),title:'Fixture',text,textSha256:crypto.createHash('sha256').update(text).digest('hex'),recordSha256:'c'.repeat(64),collection,status:isPuck?'fictional_training_concept':'syndicated_document_not_local_incident',source:'https://example.org/reference',publisher:'Test',rights:'Fixture',rightsEvidence:null,date:''}];
++      const contextJson=JSON.stringify(hits);
++      return new Response(JSON.stringify({schemaVersion:'fox-labyrinth-rag-v1',profile:input.profile,purpose:input.purpose,collection,snapshotGeneratedAt:isPuck?null:'2026-12-30T14:30:00Z',taxonomySha256:'d'.repeat(64),contextJson,contextSha256:crypto.createHash('sha256').update(contextJson).digest('hex')}));
++    });
+     const puck = await startMockLlm((_p,_i,res) => res.end(JSON.stringify({choices:[{message:{content:buildValidPuckJson()},finish_reason:'stop'}]})));
+     const miniyo = await startMockLlm((_p,_i,res) => res.end(JSON.stringify({choices:[{message:{content:buildValidMiniyoJson()},finish_reason:'stop'}]})));
+     const mariane = await startMockLlm((_p,_i,res) => res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({message:'Coteja los registros.',unknowns:['Falta cotejo']})},finish_reason:'stop'}]})));
+-    const srv = await startTestServer({local_gpt_oss:puck.v1BaseUrl,local_deepseek:miniyo.v1BaseUrl,local_gemma:mariane.v1BaseUrl},client);
++    const srv = await startTestServer({local_gpt_oss:puck.v1BaseUrl,local_deepseek:miniyo.v1BaseUrl,local_gemma:mariane.v1BaseUrl},client,foxClient);
+     try {
+       const body = {sessionId:'sess-alawise-001',trainingProfile:'monitor',engine:'gemma_local',generateImage:false,playerNote:secret};
+       const post = (endpoint:string,b:object,token?:string) => fetch(srv.baseUrl+endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(b)});
+@@ -890,6 +905,12 @@
+       const result = await forged.json() as any;
+       assert.equal(result.ragStats.alawise.status,'retrieved');
+       assert.equal(result.ragStats.alawise.fragments,1);
++      assert.equal(result.ragStats.fox.status,'retrieved');
++      assert.deepEqual(foxRequests,[{profile:'monitor',purpose:'puck_narrative'}]);
++      assert.ok(JSON.stringify(puck.receivedPayloads).includes(foxTextPuck));
++      assert.ok(!JSON.stringify(puck.receivedPayloads).includes(foxTextMariane));
++      assert.ok(!JSON.stringify(miniyo.receivedPayloads).includes(foxTextPuck));
++      assert.ok(!JSON.stringify(result).includes(foxTextPuck));
+       assert.ok(JSON.stringify(puck.receivedPayloads).includes(text));
+       assert.ok(!JSON.stringify(puck.receivedPayloads).includes('original-blocked'));
+       assert.ok(!JSON.stringify(puck.receivedPayloads).includes('context-only-blocked'));
+@@ -901,6 +922,12 @@
+       assert.equal(consulted.status,200);
+       const answer = await consulted.json() as any;
+       assert.equal(answer.alawiseRag.status,'retrieved');
++      assert.equal(answer.foxRag.status,'retrieved');
++      assert.ok(JSON.stringify(mariane.receivedPayloads).includes(foxTextMariane));
++      assert.ok(!JSON.stringify(mariane.receivedPayloads).includes(foxTextPuck));
++      assert.ok(!JSON.stringify(answer).includes(foxTextMariane));
++      assert.deepEqual(foxRequests,[{profile:'monitor',purpose:'puck_narrative'},{profile:'monitor',purpose:'mariane_analysis'}]);
++      assert.ok(!JSON.stringify(foxRequests).includes(secret));
+       assert.ok(JSON.stringify(mariane.receivedPayloads).includes(text));
+       assert.ok(!JSON.stringify(answer).includes(text));
+       assert.deepEqual(requests.map(x=>x.purpose),['puck_narrative','mariane_analysis']);
+@@ -909,6 +936,7 @@
+       assert.ok(requests.every(x=>!('language' in x) && !('sessionId' in x)));
+       assert.equal((await post('/api/world/mariane-consult',{sessionId:body.sessionId,question:secret})).status,403);
+       assert.equal(requests.length,2);
++      assert.equal(foxRequests.length,2);
+     } finally {
+       await srv.close();
+       await Promise.all([puck.close(),miniyo.close(),mariane.close()]);
