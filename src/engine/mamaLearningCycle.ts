@@ -31,5 +31,5 @@ export type MamaStudentCycle=ReturnType<typeof parseMamaStudentCycle>;
 export function mamaOfficeLinks(origin?:string){
  const allowed=['https://labyrinth.t42.pro','https://camelot.t42.pro','https://fox.malapinta.es'];
  const base=origin&&allowed.includes(origin)?origin:'https://labyrinth.t42.pro';
- return {office:base+'/mama-catedra/',map:base+'/mama-catedra/mapa/',offline:base+'/mama-catedra/offline.html',bundledOffline:'/mama-catedra-offline.html'};
+ return {office:base+'/mama-office/',map:base+'/mama-office/mapa/',offline:base+'/mama-office/offline.html',bundledOffline:'/mama-catedra-offline.html'};
 }
