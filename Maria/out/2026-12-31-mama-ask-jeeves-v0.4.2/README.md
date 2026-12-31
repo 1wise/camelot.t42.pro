@@ -8,3 +8,5 @@ tar -xzf MAMA-ASK-JEEVES-CAMELOT-v0.4.2.tar.gz
 sudo bash mama-catedra-0.4.2/deploy/apply-camelot.sh
 ```
 URLs previstas: https://labyrinth.t42.pro/mama-catedra/ y https://fox.malapinta.es/mama-catedra/, mapa dentro de /mama-catedra/mapa/. Los motores propios requieren acceso desde la red autorizada directamente a Camelot, no se conceden por la IP del proxy Excalibur. Las API globales requieren clave propia. No se toca el juego, servicios existentes, bases ni máquinas virtuales. La pasarela escucha sólo en loopback. El instalador verifica los vhosts, los modelos por /v1/models (sin inferencia), los dos dominios HTTPS y revierte la configuración si falla. La ejecución real queda pendiente.
+
+Corrección de empaquetado: package.json local type=commonjs, probado bajo repositorio padre type=module. No se cambia el motor ni los archivos JS del juego.
