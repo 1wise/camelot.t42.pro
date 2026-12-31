@@ -54,6 +54,7 @@ import {
   type CentralUso,
 } from '../engine/mamaOfficeCentral';
 import { FoxTop144PuckTab } from './FoxTop144PuckTab';
+import { MamaCatedraTab } from './MamaCatedraTab';
 import type {
   PlayerProfileAxes,
   PuckTrainingChoiceRecord,
@@ -74,7 +75,7 @@ interface MamaCentralModalProps {
   ) => void;
 }
 
-type ModalTab = 'central' | 'editor' | 'tomo1' | 'top144';
+type ModalTab = 'central' | 'editor' | 'tomo1' | 'top144' | 'catedra';
 
 function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -380,7 +381,7 @@ export const MamaCentralModal: React.FC<MamaCentralModalProps> = ({
               <span>Mama Office · Guardia de los Angelitos · t42-central-v1</span>
             </div>
             <h2 id="mama-central-modal-title" className="mt-0.5 font-serif text-xl font-bold tracking-tight">
-              Central de Alertas (AD / ES) y Biblioteca Tomo I
+              Central de Alertas (AD / ES), Biblioteca Tomo I y Cátedra
             </h2>
           </div>
 
@@ -471,10 +472,18 @@ export const MamaCentralModal: React.FC<MamaCentralModalProps> = ({
               <Compass className="h-3.5 w-3.5" />
               <span>Matriz 144×144 · Árbol de Puck</span>
             </button>
+            <button
+              type="button"
+              onClick={() => { setPendingDiff(null); setTab('catedra'); }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${tab === 'catedra' ? 'bg-stone-900 text-amber-50 shadow-sm' : 'text-stone-700 hover:bg-[#EAE1CE]'}`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Mama Ask-Jeeves · Cátedra</span>
+            </button>
           </div>
 
           <span className="font-mono text-[11px] text-stone-600">
-            Solo etiquetas editoriales · Cero datos personales · 100% IA-less
+            Central y Tomo I · IA-less · Cátedra · modelos opcionales
           </span>
         </div>
 
@@ -1282,6 +1291,7 @@ export const MamaCentralModal: React.FC<MamaCentralModalProps> = ({
             </div>
           )}
 
+          {tab === 'catedra' && <MamaCatedraTab />}
           {/* TAB 4: MATRIZ 144×144 · ÁRBOL FORMATIVO DIRIGIDO DE PUCK */}
           {tab === 'top144' && (
             <FoxTop144PuckTab

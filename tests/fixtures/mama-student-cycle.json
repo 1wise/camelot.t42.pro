@@ -1,0 +1,127 @@
+{
+  "schema": "t42-learning-cycle-student-v1",
+  "edition": "mama-catedra-docente-v0.4.2-51085ae6570522fe",
+  "sourceHashes": {
+    "mapa": "dcfc224b00f3cdf61ca26dad920467b21f12e44e50e74f1e3d22859ab64ead35",
+    "atlas": "3f9297b87c9618e07b013dcd01e67a33f08ca7d55d73dc5fcbe901ba1f75f8c5",
+    "lecturas": "f117d1352f42c389c128005d1239c301274f509fbe2618833ccd1dee78e5fdfe",
+    "mamaOfficeCommit": "437185f4627e2808c0a607510caf20b8644a6dd4",
+    "boardProfileSha256": "64a37fe489b6ae1b2e34d2f26a18927f6597bf82af866778bc2b442828840d66"
+  },
+  "mode": "offline",
+  "audience": "student",
+  "metadata": {
+    "title": "Arranque y recuperación · los límites de la automatización",
+    "level": "intermedio",
+    "boardSize": 9,
+    "objectives": "Distinguir firmware, configuración de arranque y gestor de servicios.\nDocumentar una configuración reproducible y su recuperación.\nEvaluar decisiones y su riesgo residual.",
+    "questions": "¿Qué evidencia falta antes de afirmar que la máquina arrancará de nuevo?\n¿Quién autoriza el cambio y qué condición exige detenerlo?",
+    "practice": "En una VM propia con una imagen de prueba, elaborar un inventario de arranque, un registro anterior y posterior a un cambio simulado y una vía de reversión. No modificar firmware real ni usar datos personales. Comparar en parejas las decisiones, no la rapidez.",
+    "bibliography": "Lectura original en alemán: el docente puede trabajar la obra de manera guiada o elegir una traducción autorizada."
+  },
+  "boardProfile": {
+    "size": 9,
+    "intersections": 81,
+    "saturationCeiling": 72,
+    "maxMimeticEchoes": 12,
+    "source": {
+      "repository": "https://github.com/1wise/fox.t42.pro/blob/437185f4627e2808c0a607510caf20b8644a6dd4/web/public/zorro/mama-office.html",
+      "symbol": "GO_BOARD_PROFILES",
+      "commit": "437185f4627e2808c0a607510caf20b8644a6dd4"
+    }
+  },
+  "branches": [
+    {
+      "id": "hw-arranque",
+      "label": "BIOS/UEFI, firmware, microcódigo, ACPI, TPM y cadena de arranque",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Explicar descubrimiento y arranque, distinguir configuración del firmware de SO; preparar recuperación.",
+      "practice": "Versiones, inventario, modo de arranque y ruta de recuperación documentada.",
+      "connections": [
+        "arranque-configuracion",
+        "control-riesgo"
+      ],
+      "source": "https://fox.ask-jeeves.pro/catedra/guia.html#rama-hw-arranque"
+    },
+    {
+      "id": "control-riesgo",
+      "label": "Controles de riesgo",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Justificar necesidad, alcance y eficacia del control.",
+      "practice": "Ensayar el control en un entorno autorizado y reproducible.",
+      "connections": [
+        "hw-arranque",
+        "hw-confianza-firmware",
+        "hw-acceso-fisico"
+      ],
+      "source": "https://fox.ask-jeeves.pro/catedra/guia.html#theme-analisis_riesgos-control-riesgo"
+    }
+  ],
+  "cases": [
+    {
+      "id": "CRIT-038",
+      "title": "Configuración de arranque no documentada (sistemas)",
+      "classification": "conceptual_not_observed",
+      "source": "https://github.com/1wise/fox.malapinta.es/blob/81df00ca87cc54decaca58a013abca5211271adc/src/catalogo-top144/top144-alertas.json",
+      "url": "https://fox.ask-jeeves.pro/ficha-crit-038.html",
+      "rights": "CC BY 4.0 · concepto Avatar; ampliación editorial AlaWise / María",
+      "scenario": "La configuración de inicio del entorno ficticio no aparece en su documentación.",
+      "evidence": "Unidades, dependencias autorizadas y versión de configuración registrada.",
+      "question": "¿Qué componente, dependencia o configuración explica el escenario y cómo comprobarías su funcionamiento?",
+      "plannedEvidence": [
+        {
+          "statement": "Inventario previo simulado de la VM"
+        },
+        {
+          "statement": "Copia del inventario anterior para cotejar su procedencia"
+        },
+        {
+          "statement": "Registro simulado de recuperación"
+        }
+      ]
+    },
+    {
+      "id": "CRIT-109",
+      "title": "Riesgo identificado sin medida (analisis_riesgos)",
+      "classification": "conceptual_not_observed",
+      "source": "https://github.com/1wise/fox.malapinta.es/blob/81df00ca87cc54decaca58a013abca5211271adc/src/catalogo-top144/top144-alertas.json",
+      "url": "https://fox.ask-jeeves.pro/ficha-crit-109.html",
+      "rights": "CC BY 4.0 · concepto Avatar; ampliación editorial AlaWise / María",
+      "scenario": "El registro ficticio identifica un riesgo pero no tiene medida o aceptación documentada.",
+      "evidence": "Descripción, responsable simulado, impacto y decisión pendiente.",
+      "question": "¿Qué consecuencia tendría el escenario, qué control es proporcionado y qué riesgo residual permanece?",
+      "plannedEvidence": [
+        {
+          "statement": "Acta ficticia de decisión y riesgo residual"
+        }
+      ]
+    }
+  ],
+  "readings": [
+    {
+      "id": "der-zauberlehrling",
+      "title": "Der Zauberlehrling (El aprendiz de brujo)",
+      "language": "de",
+      "url": "https://www.alawise.es/der-zauberlehrling/",
+      "rightsStatus": "verified_public_domain",
+      "provenance": {
+        "author": "Johann Wolfgang von Goethe",
+        "edition": "Primera edición impresa (Musen-Almanach für das Jahr 1798, Tübingen) · Wikisource",
+        "licenseLabel": "Dominio público (1798)",
+        "sourceUrl": "https://de.wikisource.org/wiki/Der_Zauberlehrling_(1798)",
+        "repository": "1wise/Alawise.es",
+        "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+        "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+        "bookBlob": "37e241745bdd27fa22abd924478d84675b01595a",
+        "bookPath": "public/books/der-zauberlehrling.json",
+        "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+      },
+      "use": "Lectura sobre automatización, supervisión y límites de control. Sirve como analogía para preparar una parada segura antes de operar, no como manual de firmware o electricidad.",
+      "question": "¿Qué condiciones de parada y retorno a un estado conocido habría que acordar antes de delegar una tarea?"
+    }
+  ],
+  "storyRefs": [],
+  "notes": "Casos conceptuales, no incidentes observados; selección y revisión del profesor. No es un expediente jugable ni una clasificación de personas."
+}
