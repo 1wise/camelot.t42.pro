@@ -313,3 +313,7 @@ Activación en Camelot: [instrucciones de Mariane y Erudito](Maria/out/2027-01-0
 
 ### Contacto institucional
 En Descargas y Guía → Panel de Beta Test se abre el formulario central de [T42](https://t42.pro/contacto/) y el correo info@t42.pro. La exportación JSON de la partida es privada. [Parche frontend](Maria/out/2027-01-01-contacto/README.md), sin reiniciar servicios.
+
+
+### Guardar y recuperar partidas
+El menú principal y la entrada incluyen «Guardar / recuperar partida». Exporta una copia privada con estado local, Mesa activa y resultados Erudito asociados; recupera también informes Beta compatibles previa confirmación. Guía pedagógica antes de descargas técnicas. [Parche frontend](Maria/out/2027-01-01-partidas/README.md), sin reiniciar servicios.

@@ -89,6 +89,7 @@ interface IntroScreenProps {
   onVerifyFoxAccess: (payload: FoxManualVerificationPayload) => void;
   onEnterFromPrologue: (target: 'ipxe' | 'libro') => void;
   onOpenImportGuide: () => void;
+  onOpenPartidas: () => void;
   onOpenEiGo1?: (mode: 'solo_all_branches' | 'multiplayer_tab') => void;
   onOpenMamaOffice?: () => void;
   onOpenEquipos?: () => void;
@@ -121,6 +122,7 @@ export function IntroScreen({
   onVerifyFoxAccess,
   onEnterFromPrologue,
   onOpenImportGuide,
+  onOpenPartidas,
   onOpenEiGo1,
   onOpenMamaOffice,
   onOpenEquipos,
@@ -538,7 +540,7 @@ export function IntroScreen({
                   className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#454d40] bg-[#1c231b] px-4 py-2 text-xs font-medium text-[#f3eddc] transition-colors hover:border-[#e1be7a] hover:text-[#e1be7a] whitespace-nowrap shrink-0"
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  Importar cuaderno
+                  Recuperar partida
                 </button>
               )}
             </div>
@@ -576,6 +578,13 @@ export function IntroScreen({
       )}
 
       <main className="mx-auto max-w-[1320px] px-5 sm:px-6 py-8 space-y-10">
+        <section aria-label="Partidas guardadas" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#a7dca4]/40 bg-[#1c231b] p-4">
+          <div><h2 className="font-semibold text-[#f3eddc]">Tus partidas</h2><p className="text-xs text-[#c6c8b6]">Recupera una copia JSON o guarda el progreso en un archivo privado.</p></div>
+          <div className="flex flex-wrap gap-2">
+            {canContinueSaved&&<button type="button" onClick={onContinueSaved} className="rounded-lg bg-[#e1be7a] px-3 py-2 text-xs font-semibold text-[#141914]">Reanudar partida del navegador</button>}
+            <button type="button" onClick={onOpenPartidas} className="rounded-lg border border-[#a7dca4] px-3 py-2 text-xs font-semibold text-[#a7dca4]">Guardar / recuperar partida</button>
+          </div>
+        </section>
         {/* DIRECT ENTRY BANNER: Versión Ei-go-1 (Mesa de Cerco y Desacreditación · 4 Ramas) */}
         {onOpenEiGo1 && (
           <section className="overflow-hidden rounded-2xl border border-[#c9a86a]/45 bg-gradient-to-br from-[#211c16] via-[#1c231b] to-[#151a15] p-6 shadow-xl">
@@ -1329,7 +1338,7 @@ export function IntroScreen({
                     className="inline-flex items-center gap-1.5 font-terminal text-xs text-[#e1be7a] hover:underline whitespace-nowrap shrink-0"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    Importar cuaderno
+                    Recuperar partida
                   </button>
                 </div>
               </aside>

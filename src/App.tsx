@@ -10,6 +10,8 @@ import { DefeatView } from './components/DefeatView';
 import { DossierView } from './components/DossierView';
 import { DownloadAndGuideView } from './components/DownloadAndGuideView';
 import { t42ContactUrl } from './components/T42Contact';
+import { SessionBackupDialog } from './components/SessionBackupDialog';
+import { restoreBackupAnnex, type ParsedBackup } from './engine/sessionBackup';
 import { IntroScreen, type FoxManualVerificationPayload } from './components/IntroScreen';
 import { IpxeBootView } from './components/IpxeBootView';
 import {
@@ -314,11 +316,8 @@ function createInitialState(): GameState {
   };
 }
 
-function loadSavedState(): { state: GameState; exists: boolean } {
+function hydrateSavedState(parsed: Partial<GameState>, allowLegacyInference = true): { state: GameState; exists: boolean } {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { state: createInitialState(), exists: false };
-    const parsed = JSON.parse(raw) as Partial<GameState>;
     const fresh = createInitialState();
     if (!parsed || typeof parsed !== 'object' || !parsed.prologue || !parsed.round42 || !parsed.expedition) {
       return { state: fresh, exists: false };
@@ -333,7 +332,7 @@ function loadSavedState(): { state: GameState; exists: boolean } {
         parsed.prologue?.foxPreliminaryCredited ||
         (parsed.mode && parsed.mode !== 'INTRO' && parsed.activeView !== 'descargas'),
     );
-    if (!hydratedFox.verified && legacyProgressed) {
+    if (allowLegacyInference && !hydratedFox.verified && legacyProgressed) {
       hydratedFox.verified = true;
       hydratedFox.method = 'sesion_importada';
       hydratedFox.verifiedAt = hydratedFox.verifiedAt || nowHHMM();
@@ -406,6 +405,34 @@ function loadSavedState(): { state: GameState; exists: boolean } {
   }
 }
 
+function projectStateForStorage(state:GameState):GameState {
+  // Avoid overflowing localStorage quota with large inline base64 scene images or huge full books
+  let stateForStorage: GameState = { ...state, ...sceneStorageProjection(state) };
+  if (
+    stateForStorage.foxAccess.fullBook?.bookFullText &&
+    stateForStorage.foxAccess.fullBook.bookFullText.length > 32_000
+  ) {
+    stateForStorage = {
+      ...stateForStorage,
+      foxAccess: {
+        ...stateForStorage.foxAccess,
+        fullBook: {
+          ...stateForStorage.foxAccess.fullBook,
+          bookFullText: stateForStorage.foxAccess.fullBook.bookFullText.slice(0, 32_000),
+        },
+      },
+    };
+  }
+  return stateForStorage;
+}
+
+function loadSavedState(): { state: GameState; exists: boolean } {
+  try {
+    const raw=localStorage.getItem(STORAGE_KEY);
+    return raw ? hydrateSavedState(JSON.parse(raw) as Partial<GameState>) : {state:createInitialState(),exists:false};
+  } catch {return {state:createInitialState(),exists:false};}
+}
+
 function appendUnique<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr : [...arr, item];
 }
@@ -458,6 +485,8 @@ export function App() {
       : initialLoaded.state,
   );
   const [savedExists, setSavedExists] = useState<boolean>(initialLoaded.exists);
+  const [partidasOpen,setPartidasOpen]=useState(false);
+  const [restoreRevision,setRestoreRevision]=useState(0);
   const [activeSquad, setActiveSquad] = useState<ActiveSquadSelection | null>(null);
   const [mamaCentralTrigger, setMamaCentralTrigger] = useState(0);
   const [handoffNotice, setHandoffNotice] = useState<string | null>(null);
@@ -923,24 +952,7 @@ export function App() {
 
   useEffect(() => {
     try {
-      // Avoid overflowing localStorage quota with large inline base64 scene images or huge full books
-      let stateForStorage: GameState = { ...state, ...sceneStorageProjection(state) };
-      if (
-        stateForStorage.foxAccess.fullBook?.bookFullText &&
-        stateForStorage.foxAccess.fullBook.bookFullText.length > 32_000
-      ) {
-        stateForStorage = {
-          ...stateForStorage,
-          foxAccess: {
-            ...stateForStorage.foxAccess,
-            fullBook: {
-              ...stateForStorage.foxAccess.fullBook,
-              bookFullText: stateForStorage.foxAccess.fullBook.bookFullText.slice(0, 32_000),
-            },
-          },
-        };
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(stateForStorage));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(projectStateForStorage(state)));
       setSavedExists(true);
     } catch {
       // Storage unavailable
@@ -3013,6 +3025,26 @@ export function App() {
     />
   );
   const gamePaused=transitionForge.open || Boolean(reforgeDialog);
+  const restoreBlocked=gamePaused||isConfrontLoading||isVoiceLoading||isFoxLoading||isRewritingBook||isReinventingScene||isGeneratingImage;
+  const handleRestoreBackup=(backup:ParsedBackup)=>{
+    if(restoreBlocked)throw Error('Espera a que termine el proceso activo.');
+    const hydrated=hydrateSavedState(backup.state,backup.legacy);
+    if(!hydrated.exists)throw Error('La partida no se pudo validar.');
+    if(backup.legacy && hydrated.state.activeView==="descargas")hydrated.state.activeView=hydrated.state.ipxeCompleted?"libro":"ipxe";
+    restoreBackupAnnex(backup,localStorage,{key:STORAGE_KEY,value:JSON.stringify(projectStateForStorage(hydrated.state))});
+    // The file is only client-side progress, not a live authorization.
+    setActiveSquad(null);
+    accreditedWorldKeyRef.current=null;
+    setInMemoryWorldToken(null);
+    currentWorldScope.current='';
+    setEiGoLaunchConfig({mode:'solo_all_branches',roomCode:'SALA-EIGO1',branch:backup.mesa?.assignedBranch||'sys',treeId:backup.mesa?.treeId});
+    setRestoreRevision(n=>n+1);
+    setState(hydrated.state);
+    setSavedExists(true);
+    setHandoffNotice(null);
+    setPartidasOpen(false);
+  };
+  const backupDialog=partidasOpen?<SessionBackupDialog state={state} blocked={restoreBlocked} onClose={()=>setPartidasOpen(false)} onRestore={handleRestoreBackup}/>:null;
 
   const handleAttachSquad = (squad: ActiveSquadSelection) => {
     setActiveSquad(squad);
@@ -3062,7 +3094,7 @@ export function App() {
   if (state.mode === 'INTRO') {
     return (
       <>
-        <div inert={gamePaused}>
+        <div inert={gamePaused||partidasOpen}>
         <IntroScreen
           state={state}
           hasSavedSession={savedExists}
@@ -3092,13 +3124,8 @@ export function App() {
           onRecordPhase1Hesitation={handleRecordPhase1Hesitation}
           onVerifyFoxAccess={handleVerifyFoxAccess}
           onEnterFromPrologue={handleEnterFromPrologue}
-          onOpenImportGuide={() =>
-            setState((prev) => ({
-              ...prev,
-              mode: 'EXPLORING',
-              activeView: 'descargas',
-            }))
-          }
+          onOpenPartidas={()=>setPartidasOpen(true)}
+          onOpenImportGuide={()=>setPartidasOpen(true)}
           onOpenEiGo1={(playMode) => {
             setEiGoLaunchConfig((prev) => ({
               ...prev,
@@ -3138,7 +3165,7 @@ export function App() {
           onResetGame={handleResetGame}
         />
         </div>
-        {transitionOverlayNode}{reforgeOverlayNode}
+        {transitionOverlayNode}{reforgeOverlayNode}{backupDialog}
       </>
     );
   }
@@ -3197,7 +3224,7 @@ export function App() {
 
   return (
     <>
-    <div inert={gamePaused}
+    <div inert={gamePaused||partidasOpen}
       className={`flex min-h-screen flex-col text-[#f3eddc] transition-colors duration-500 ${
         headerDelirium.level >= 3 ? 'bg-[#170f1d]' : 'bg-[#141914]'
       }`}
@@ -3266,7 +3293,8 @@ export function App() {
           </nav>
 
           {/* Zone 3: Compact 42h readout + Integrity/Delirium + 1 Primary CTA */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onClick={()=>setPartidasOpen(true)} className="rounded-md border border-[#a7dca4]/50 px-3 py-2 text-xs font-semibold text-[#a7dca4] whitespace-nowrap">Guardar / recuperar partida</button>
             <span className="hidden items-center gap-1.5 font-terminal text-xs text-[#c6c8b6] tabular-nums md:inline-flex">
               <Clock className="h-3.5 w-3.5 text-[#e1be7a]" aria-hidden="true" />
               {formatRound42Clock(state.round42.elapsedMinutes)}/42:00
@@ -3479,32 +3507,7 @@ export function App() {
               setState((prev) => ({ ...prev, entryTrack: 'ipxe_vm', mode: 'EXPLORING', activeView: 'ipxe' }));
             }}
             onJumpToView={handleNavSelect}
-            onImportSession={(imported) => {
-              const fresh = createInitialState();
-              const importedFox = {
-                ...fresh.foxAccess,
-                ...(imported.foxAccess ?? {}),
-                verified: true,
-                method: imported.foxAccess?.method || 'sesion_importada',
-                verifiedAt: imported.foxAccess?.verifiedAt || nowHHMM(),
-                embeddedInFox: detectEmbeddedFrame(),
-              };
-              setState({
-                ...fresh,
-                ...imported,
-                foxAccess: importedFox,
-                foxCompanion: {
-                  ...fresh.foxCompanion,
-                  ...(imported.foxCompanion ?? {}),
-                  history: Array.isArray(imported.foxCompanion?.history) ? imported.foxCompanion.history : [],
-                },
-                mode: imported.mode === 'INTRO' ? 'EXPLORING' : imported.mode,
-                activeView: 'descargas',
-              });
-              setSavedExists(true);
-              setHandoffNotice(null);
-              playTone('clue', state.soundEnabled);
-            }}
+            onOpenPartidas={()=>setPartidasOpen(true)}
           />
         ) : state.activeView === 'equipos' ? (
           <main className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 space-y-5">
@@ -3546,7 +3549,7 @@ export function App() {
           </main>
         ) : state.activeView === 'fase2_go' ? (
           <Phase2GoView
-            key={`${eiGoLaunchConfig.mode}_${eiGoLaunchConfig.roomCode}_${eiGoLaunchConfig.branch}`}
+            key={`${restoreRevision}_${eiGoLaunchConfig.mode}_${eiGoLaunchConfig.roomCode}_${eiGoLaunchConfig.branch}`}
             initialMode={eiGoLaunchConfig.mode}
             initialRoomCode={eiGoLaunchConfig.roomCode}
             initialBranch={eiGoLaunchConfig.branch}
@@ -3749,7 +3752,7 @@ export function App() {
         </div>
       </footer>
     </div>
-    {transitionOverlayNode}{reforgeOverlayNode}
+    {transitionOverlayNode}{reforgeOverlayNode}{backupDialog}
     </>
   );
 }

@@ -20,5 +20,5 @@ test('iframe loads only upon request, forms allowed, no scripts or game state',(
   assert.ok(open.includes('<iframe')&&open.includes('referrerPolicy="origin"')&&open.includes('allow-forms allow-same-origin'));
   assert.ok(!open.includes('allow-scripts')&&!open.includes('allow-top-navigation'));
   const beta=readFileSync('src/components/BetaHubSection.tsx','utf8');
-  assert.ok(beta.includes('contactEmail: T42_CONTACT_EMAIL')&&beta.includes('<T42Contact />')&&!beta.includes('jeeves@t42.pro'));
+  assert.ok(beta.includes('onOpenPartidas')&&beta.includes('<T42Contact />')&&!beta.includes('jeeves@t42.pro'));
 });

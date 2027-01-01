@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -12,12 +12,12 @@ import {
 } from 'lucide-react';
 import { evaluateAngelitoPhases } from '../data/angelitoPhases';
 import type { ActiveView, GameState } from '../types/game';
-import { T42Contact, T42_CONTACT_EMAIL } from './T42Contact';
+import { T42Contact } from './T42Contact';
 
 interface BetaHubSectionProps {
   state: GameState;
   onJumpToView: (view: ActiveView) => void;
-  onImportSession: (importedState: GameState) => void;
+  onOpenPartidas: () => void;
 }
 
 interface HealthCheckResult {
@@ -30,11 +30,9 @@ interface HealthCheckResult {
   ipxeDetail: string;
 }
 
-export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHubSectionProps) {
+export function BetaHubSection({ state, onJumpToView, onOpenPartidas }: BetaHubSectionProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [checkResult, setCheckResult] = useState<HealthCheckResult | null>(null);
-  const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const phases = evaluateAngelitoPhases(state);
   const totalObjectives = phases.reduce((acc, p) => acc + p.totalCount, 0);
@@ -95,82 +93,6 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
     }
   };
 
-  const handleExportBetaReport = () => {
-    const report = {
-      schemaVersion: 't42-beta-v1',
-      appVersion: '2.9.0',
-      exportedAt: new Date().toISOString(),
-      platform: 'labyrinth.t42.pro',
-      contactEmail: T42_CONTACT_EMAIL,
-      repository: 'https://github.com/1wise/labyrinth.t42.pro/tree/edicion/mariane-2.9.0/web',
-      betaProgress: {
-        doneObjectives,
-        totalObjectives,
-        phases: phases.map((p) => ({
-          phase: p.phaseNumber,
-          angelito: p.angelitoName,
-          completed: p.completed,
-          done: p.completedCount,
-          total: p.totalCount,
-        })),
-      },
-      state,
-    };
-
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `t42-beta-report-${state.sessionId.toLowerCase()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImportFeedback(null);
-
-    try {
-      const raw = await file.text();
-      const parsed = JSON.parse(raw) as { state?: GameState } | GameState;
-      const candidate = 'state' in parsed && parsed.state ? parsed.state : (parsed as GameState);
-
-      const legacyLog = (candidate as unknown as { eventLog?: unknown[] }).eventLog;
-      const auditCount = Array.isArray(candidate.eventAuditLog)
-        ? candidate.eventAuditLog.length
-        : Array.isArray(legacyLog)
-          ? legacyLog.length
-          : -1;
-
-      if (
-        !candidate ||
-        typeof candidate.sessionId !== 'string' ||
-        typeof candidate.cwd !== 'string' ||
-        !candidate.phase1 ||
-        !candidate.guardias ||
-        !candidate.phase3 ||
-        auditCount < 0
-      ) {
-        throw new Error('El archivo JSON no corresponde a una sesión válida de labyrinth.t42.pro.');
-      }
-
-      onImportSession(candidate);
-      setImportFeedback({
-        kind: 'ok',
-        text: `Sesión ${candidate.sessionId} restaurada correctamente (${auditCount} eventos cargados).`,
-      });
-    } catch (err) {
-      setImportFeedback({
-        kind: 'err',
-        text: err instanceof Error ? err.message : 'No se pudo leer el archivo JSON seleccionado.',
-      });
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
 
   return (
     <section className="space-y-6 border-t border-[#262E35] pt-10">
@@ -184,9 +106,7 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
             Panel de Beta Test · Las 4 Fases de los Angelitos
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-[#939DA7]">
-            Progreso verificado en vivo ({doneObjectives}/{totalObjectives} hitos completados). Puedes exportar tu
-            informe JSON como copia privada de la partida, restaurar partidas de prueba o comprobar
-            el servidor. Para comentarios y consultas, usa el formulario institucional de T42. No envíes el JSON completo ni datos de menores.
+            Progreso verificado en vivo ({doneObjectives}/{totalObjectives} hitos completados). Puedes guardar una copia privada de la partida, recuperarla o comprobar el servidor. Para comentarios y consultas, usa el formulario institucional de T42. No envíes el JSON completo ni datos de menores.
           </p>
         </div>
 
@@ -201,50 +121,11 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
             {isChecking ? 'Comprobando...' : 'Comprobar servidor en vivo'}
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportBetaReport}
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#E5A93C] px-3.5 py-2 text-xs font-semibold text-[#0E1113] transition-colors hover:bg-[#EEB955]"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Exportar informe Beta (.json)
+          <button type="button" onClick={onOpenPartidas} className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#E5A93C] px-3.5 py-2 text-xs font-semibold text-[#0E1113]">
+            <Download className="h-3.5 w-3.5" aria-hidden="true" /> Guardar / recuperar partida
           </button>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#37424D] bg-[#151A1E] px-3.5 py-2 text-xs font-medium text-[#C8CFD6] transition-colors hover:border-[#E5A93C] hover:text-[#E5A93C]"
-          >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            Importar sesión (.json)
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            onChange={handleImportFile}
-            className="hidden"
-          />
         </div>
       </div>
-
-      {importFeedback && (
-        <div
-          role="status"
-          className={`flex items-start gap-2 rounded-xl border p-3.5 text-xs ${
-            importFeedback.kind === 'ok'
-              ? 'border-[#52B788]/40 bg-[#52B788]/10 text-[#A7E0C3]'
-              : 'border-[#D96B52]/40 bg-[#D96B52]/10 text-[#F1C5B9]'
-          }`}
-        >
-          {importFeedback.kind === 'err' ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D96B52]" aria-hidden="true" />
-          ) : (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#52B788]" aria-hidden="true" />
-          )}
-          <p>{importFeedback.text}</p>
-        </div>
-      )}
 
       {checkResult && (
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#262E35] bg-[#111519] p-4 sm:grid-cols-3 text-xs">
@@ -319,24 +200,6 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
         ))}
       </div>
 
-      {/* Further Development & Included Kits Summary */}
-      <div className="rounded-xl border border-[#262E35] bg-[#111519] p-5 flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div className="space-y-1 max-w-2xl">
-          <p className="font-terminal text-[11px] text-[#52B788]">
-            ESPACIO RESERVADO EN GIT · integration/labyrinth-t42d/web
-          </p>
-          <p className="text-[#C8CFD6] leading-relaxed">
-            El ZIP de Descargas empaqueta exclusivamente <code className="text-[#E8E6E1]">web/</code> (con{' '}
-            <code className="text-[#E8E6E1]">web/BETA_TESTING.md</code>, <code className="text-[#E8E6E1]">web/dist/</code>{' '}
-            y la pasarela <code className="text-[#52B788]">ask-jeeves.pro</code>), respetando sin tocar la raíz del
-            repositorio ni vuestra estructura documentada de despliegue.
-          </p>
-        </div>
-        <a href="#contacto-t42" className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#37424D] bg-[#151A1E] px-3.5 py-2 font-terminal text-xs text-[#E8E6E1] hover:text-[#E5A93C]">
-          <Mail className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
-          Contacto institucional
-        </a>
-      </div>
       <T42Contact />
     </section>
   );

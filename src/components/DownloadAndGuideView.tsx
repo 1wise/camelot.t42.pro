@@ -35,7 +35,7 @@ interface DownloadAndGuideViewProps {
   onStartNovice8: () => void;
   onStartSenior12: () => void;
   onJumpToView: (view: ActiveView) => void;
-  onImportSession: (importedState: GameState) => void;
+  onOpenPartidas: () => void;
 }
 
 interface PublicPlatformInfo {
@@ -93,7 +93,7 @@ export function DownloadAndGuideView({
   onStartNovice8,
   onStartSenior12,
   onJumpToView,
-  onImportSession,
+  onOpenPartidas,
 }: DownloadAndGuideViewProps) {
   const [ageFilter, setAgeFilter] = useState<AgeTrackFilter>('ambos');
   const [platformInfo, setPlatformInfo] = useState<PublicPlatformInfo>(DEFAULT_INFO);
@@ -383,19 +383,237 @@ export function DownloadAndGuideView({
             labyrinth.t42.pro · Familia t42.pro (junto a go.t42.pro / go.1wise.es) · «Hay tiempo para una taza de té antes de decidir.»
           </p>
           <h1 className="mt-2 font-editorial text-3xl font-semibold text-[#E8E6E1] sm:text-4xl">
-            Descarga, GitHub y mapa educativo por edades
+            Guía del juego y mapa educativo por edades
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#B6BEC6]">
             Material abierto de <strong className="text-[#E8E6E1]">t42 · Tea for Two</strong> para familias, docentes,
-            logopedas y mentores técnicos. Reúne el código fuente para desplegar{' '}
-            <code className="text-[#E8E6E1]">{platformInfo.excaliburDomain}</code> en Excalibur y{' '}
-            <code className="text-[#E8E6E1]">{platformInfo.ovhDomain}</code> en Camelot (OVH BHS2 · HDD), junto al desglose
-            logopédico y científico adaptado a{' '}
+            logopedas y mentores técnicos. Consulta primero la guía de juego y el desglose logopédico y científico adaptado a{' '}
             <strong className="text-[#E5A93C]">Modo Novicio (desde 8 años)</strong> y{' '}
             <strong className="text-[#52B788]">Modo Senior (desde 12 años)</strong>.
           </p>
         </div>
 
+        <button type="button" onClick={onOpenPartidas} className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#a7dca4] px-4 py-2 text-sm font-semibold text-[#a7dca4]">Guardar / recuperar partida</button>
+      </header>
+
+      {/* Age Track Filter Bar */}
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#262E35] pb-4">
+          <div className="flex items-center gap-2.5">
+            <GraduationCap className="h-5 w-5 text-[#E5A93C]" aria-hidden="true" />
+            <div>
+              <h2 className="font-editorial text-2xl font-semibold text-[#E8E6E1]">
+                Guía Logopédica y de Ciencias Técnicas por edad
+              </h2>
+              <p className="text-xs text-[#939DA7]">
+                Filtra el itinerario pedagógico entre niños y adolescentes desde 8 años (Novicio) y desde 12 años (Senior).
+              </p>
+            </div>
+          </div>
+
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#262E35] bg-[#151A1E] p-1">
+            {(
+              [
+                { id: 'ambos', label: 'Comparativa (8+ y 12+)' },
+                { id: 'novice_8', label: 'Modo Novicio · 8+ años' },
+                { id: 'senior_12', label: 'Modo Senior · 12+ años' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setAgeFilter(opt.id)}
+                className={`min-h-[34px] rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  ageFilter === opt.id ? 'bg-[#E5A93C] text-[#0E1113]' : 'text-[#939DA7] hover:text-[#E8E6E1]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Age Profile Summary Strip */}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {showNovice && (
+            <div className="rounded-xl border border-[#E5A93C]/40 bg-[#151A1E] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-terminal text-xs font-semibold text-[#E5A93C]">
+                  MODO NOVICIO · A PARTIR DE 8 AÑOS
+                </span>
+                <span className="font-terminal text-[11px] text-[#939DA7]">Excalibur · Emulador Web</span>
+              </div>
+              <p className="text-sm leading-relaxed text-[#D4D8DC]">
+                Pensado para lectores a partir de 8 años (3.º de Primaria en adelante) y adolescentes que se inician en
+                tecnología. Prioriza la lectura comprensiva paso a paso, el modo Libro clicable acompañado de comandos
+                visibles, el autocompletado <code className="text-[#E5A93C]">[Tab]</code> para reducir carga de escritura
+                y el razonamiento guiado sin presión de reloj.
+              </p>
+              <button
+                type="button"
+                onClick={onStartNovice8}
+                className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#E5A93C] px-4 py-1.5 text-xs font-semibold text-[#0E1113] transition-colors hover:bg-[#EEB955] whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                Probar Modo Novicio (8+ años)
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {showSenior && (
+            <div className="rounded-xl border border-[#52B788]/40 bg-[#151A1E] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-terminal text-xs font-semibold text-[#52B788]">
+                  MODO SENIOR · A PARTIR DE 12 AÑOS
+                </span>
+                <span className="font-terminal text-[11px] text-[#939DA7]">Camelot · Bare-Metal (OVH BHS2)</span>
+              </div>
+              <p className="text-sm leading-relaxed text-[#D4D8DC]">
+                Orientado a adolescentes desde 12 años (ESO, Bachillerato, FP y clubes de informática). Introduce la
+                precisión documental, los comandos reales de BusyBox <code className="text-[#E8E6E1]">ash</code>,
+                auditoría de aliases y paquetes, arranque <code className="text-[#E5A93C]">t42.ipxe</code> en QEMU/PXE,
+                endurecimiento de Alpine Linux y verificación crítica frente a modelos Llama locales.
+              </p>
+              <button
+                type="button"
+                onClick={onStartSenior12}
+                className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#52B788]/55 bg-[#14201A] px-4 py-1.5 text-xs font-semibold text-[#8CD4B0] transition-colors hover:border-[#52B788] hover:text-[#E8E6E1] whitespace-nowrap shrink-0"
+              >
+                <Server className="h-3.5 w-3.5" aria-hidden="true" />
+                Explorar Modo Senior (12+ años)
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Part A: Logopedic & Language Dimensions */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <MessageSquareText className="h-4 w-4 text-[#E5A93C]" aria-hidden="true" />
+            <h3 className="font-editorial text-xl font-semibold text-[#E8E6E1]">
+              1. Dimensión logopédica: lenguaje, lectura crítica y pragmática
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {LOGOPEDIC_PILLARS.map((pillar) => (
+              <article
+                key={pillar.id}
+                className="rounded-xl border border-[#262E35] bg-[#151A1E] p-5 space-y-3.5 flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-sm font-semibold text-[#E8E6E1]">{pillar.area}</h4>
+                    <p className="mt-1 font-terminal text-[11px] text-[#939DA7]">{pillar.inGameAnchor}</p>
+                  </div>
+
+                  {showNovice && (
+                    <div className="rounded-lg border border-[#E5A93C]/25 bg-[#111519] p-3 text-xs leading-relaxed">
+                      <p className="font-terminal text-[11px] font-semibold text-[#E5A93C]">Novicio (8+ años)</p>
+                      <p className="mt-1 text-[#C8CFD6]">{pillar.novice8Objective}</p>
+                    </div>
+                  )}
+
+                  {showSenior && (
+                    <div className="rounded-lg border border-[#52B788]/25 bg-[#111519] p-3 text-xs leading-relaxed">
+                      <p className="font-terminal text-[11px] font-semibold text-[#52B788]">Senior (12+ años)</p>
+                      <p className="mt-1 text-[#C8CFD6]">{pillar.senior12Objective}</p>
+                    </div>
+                  )}
+                </div>
+
+                <p className="border-t border-[#222A31] pt-3 text-xs leading-relaxed text-[#939DA7]">
+                  <strong className="text-[#E8E6E1]">Aporte logopédico:</strong> {pillar.logopedicSupport}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        {/* Part B: Technical Sciences & Computing Curriculum */}
+        <div className="space-y-4 pt-2">
+          <div className="flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+            <h3 className="font-editorial text-xl font-semibold text-[#E8E6E1]">
+              2. Ciencias técnicas e informáticas que aborda el proyecto
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {TECHNICAL_SCIENCE_UNITS.map((unit) => (
+              <article
+                key={unit.id}
+                className="rounded-xl border border-[#262E35] bg-[#151A1E] p-5 space-y-3.5 flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-[#E8E6E1]">{unit.discipline}</h4>
+                    <span className="font-terminal text-[11px] text-[#E5A93C]">{unit.phase}</span>
+                  </div>
+
+                  {showNovice && (
+                    <div className="text-xs leading-relaxed text-[#C8CFD6]">
+                      <span className="font-terminal text-[11px] font-semibold text-[#E5A93C]">8+ Novicio · </span>
+                      {unit.novice8Approach}
+                    </div>
+                  )}
+
+                  {showSenior && (
+                    <div className="text-xs leading-relaxed text-[#C8CFD6]">
+                      <span className="font-terminal text-[11px] font-semibold text-[#52B788]">12+ Senior · </span>
+                      {unit.senior12Approach}
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-[#222A31] pt-3 space-y-1.5 text-xs">
+                  <p className="font-terminal text-[11px] text-[#939DA7]">
+                    Vocabulario clave: <span className="text-[#E8E6E1]">{unit.keyVocabulary.join(' · ')}</span>
+                  </p>
+                  <p className="text-[#939DA7]">
+                    <strong className="text-[#C8CFD6]">Aplicación real:</strong> {unit.realWorldTransfer}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        {/* Part C: Accommodations for Families, Teachers & Speech Therapists */}
+        <div className="space-y-4 pt-2">
+          <div className="flex items-center gap-2">
+            <HeartHandshake className="h-4 w-4 text-[#E5A93C]" aria-hidden="true" />
+            <h3 className="font-editorial text-xl font-semibold text-[#E8E6E1]">
+              3. Pautas para acompañamiento en casa, aula y gabinete logopédico
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {LOGOPEDIC_ACCOMMODATIONS.map((acc) => (
+              <div key={acc.id} className="rounded-xl border border-[#262E35] bg-[#111519] p-5 space-y-2">
+                <h4 className="text-sm font-semibold text-[#E8E6E1]">{acc.title}</h4>
+                <p className="text-xs leading-relaxed text-[#B6BEC6]">{acc.detail}</p>
+                <p className="font-terminal text-[11px] text-[#52B788] pt-1">{acc.recommendedFor}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Part D: Dual-RAG Guidelines, SPDX Legal Gate & Interactive Explorer */}
+        <DualRagEducationalSection />
+      </section>
+      {/* Beta Testing Hub & 4 Angelito Phases */}
+      <BetaHubSection
+        state={state}
+        onJumpToView={onJumpToView}
+        onOpenPartidas={onOpenPartidas}
+      />
+
+      <section className="space-y-4 border-t border-[#262E35] pt-8" aria-label="Recursos técnicos y Git">
+        <h2 className="font-editorial text-2xl font-semibold text-[#E8E6E1]">Recursos técnicos, Git y descargas</h2>
+        <p className="text-sm text-[#B6BEC6]">Para desarrolladores y administradores que deseen desplegar el código fuente. No son necesarios para jugar.</p>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -417,8 +635,7 @@ export function DownloadAndGuideView({
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
-      </header>
-
+      </section>
       {/* Section 1: GitHub Repository & Direct Downloads */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         {/* Left: GitHub Repository & New Version Release Assistant */}
@@ -894,221 +1111,6 @@ export function DownloadAndGuideView({
         </pre>
       </section>
 
-      {/* Beta Testing Hub & 4 Angelito Phases */}
-      <BetaHubSection
-        state={state}
-        onJumpToView={onJumpToView}
-        onImportSession={onImportSession}
-      />
-
-      {/* Age Track Filter Bar */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#262E35] pb-4">
-          <div className="flex items-center gap-2.5">
-            <GraduationCap className="h-5 w-5 text-[#E5A93C]" aria-hidden="true" />
-            <div>
-              <h2 className="font-editorial text-2xl font-semibold text-[#E8E6E1]">
-                Guía Logopédica y de Ciencias Técnicas por edad
-              </h2>
-              <p className="text-xs text-[#939DA7]">
-                Filtra el itinerario pedagógico entre niños y adolescentes desde 8 años (Novicio) y desde 12 años (Senior).
-              </p>
-            </div>
-          </div>
-
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#262E35] bg-[#151A1E] p-1">
-            {(
-              [
-                { id: 'ambos', label: 'Comparativa (8+ y 12+)' },
-                { id: 'novice_8', label: 'Modo Novicio · 8+ años' },
-                { id: 'senior_12', label: 'Modo Senior · 12+ años' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setAgeFilter(opt.id)}
-                className={`min-h-[34px] rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  ageFilter === opt.id ? 'bg-[#E5A93C] text-[#0E1113]' : 'text-[#939DA7] hover:text-[#E8E6E1]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Age Profile Summary Strip */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {showNovice && (
-            <div className="rounded-xl border border-[#E5A93C]/40 bg-[#151A1E] p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-terminal text-xs font-semibold text-[#E5A93C]">
-                  MODO NOVICIO · A PARTIR DE 8 AÑOS
-                </span>
-                <span className="font-terminal text-[11px] text-[#939DA7]">Excalibur · Emulador Web</span>
-              </div>
-              <p className="text-sm leading-relaxed text-[#D4D8DC]">
-                Pensado para lectores a partir de 8 años (3.º de Primaria en adelante) y adolescentes que se inician en
-                tecnología. Prioriza la lectura comprensiva paso a paso, el modo Libro clicable acompañado de comandos
-                visibles, el autocompletado <code className="text-[#E5A93C]">[Tab]</code> para reducir carga de escritura
-                y el razonamiento guiado sin presión de reloj.
-              </p>
-              <button
-                type="button"
-                onClick={onStartNovice8}
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#E5A93C] px-4 py-1.5 text-xs font-semibold text-[#0E1113] transition-colors hover:bg-[#EEB955] whitespace-nowrap shrink-0"
-              >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                Probar Modo Novicio (8+ años)
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          {showSenior && (
-            <div className="rounded-xl border border-[#52B788]/40 bg-[#151A1E] p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-terminal text-xs font-semibold text-[#52B788]">
-                  MODO SENIOR · A PARTIR DE 12 AÑOS
-                </span>
-                <span className="font-terminal text-[11px] text-[#939DA7]">Camelot · Bare-Metal (OVH BHS2)</span>
-              </div>
-              <p className="text-sm leading-relaxed text-[#D4D8DC]">
-                Orientado a adolescentes desde 12 años (ESO, Bachillerato, FP y clubes de informática). Introduce la
-                precisión documental, los comandos reales de BusyBox <code className="text-[#E8E6E1]">ash</code>,
-                auditoría de aliases y paquetes, arranque <code className="text-[#E5A93C]">t42.ipxe</code> en QEMU/PXE,
-                endurecimiento de Alpine Linux y verificación crítica frente a modelos Llama locales.
-              </p>
-              <button
-                type="button"
-                onClick={onStartSenior12}
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#52B788]/55 bg-[#14201A] px-4 py-1.5 text-xs font-semibold text-[#8CD4B0] transition-colors hover:border-[#52B788] hover:text-[#E8E6E1] whitespace-nowrap shrink-0"
-              >
-                <Server className="h-3.5 w-3.5" aria-hidden="true" />
-                Explorar Modo Senior (12+ años)
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Part A: Logopedic & Language Dimensions */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <MessageSquareText className="h-4 w-4 text-[#E5A93C]" aria-hidden="true" />
-            <h3 className="font-editorial text-xl font-semibold text-[#E8E6E1]">
-              1. Dimensión logopédica: lenguaje, lectura crítica y pragmática
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {LOGOPEDIC_PILLARS.map((pillar) => (
-              <article
-                key={pillar.id}
-                className="rounded-xl border border-[#262E35] bg-[#151A1E] p-5 space-y-3.5 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-[#E8E6E1]">{pillar.area}</h4>
-                    <p className="mt-1 font-terminal text-[11px] text-[#939DA7]">{pillar.inGameAnchor}</p>
-                  </div>
-
-                  {showNovice && (
-                    <div className="rounded-lg border border-[#E5A93C]/25 bg-[#111519] p-3 text-xs leading-relaxed">
-                      <p className="font-terminal text-[11px] font-semibold text-[#E5A93C]">Novicio (8+ años)</p>
-                      <p className="mt-1 text-[#C8CFD6]">{pillar.novice8Objective}</p>
-                    </div>
-                  )}
-
-                  {showSenior && (
-                    <div className="rounded-lg border border-[#52B788]/25 bg-[#111519] p-3 text-xs leading-relaxed">
-                      <p className="font-terminal text-[11px] font-semibold text-[#52B788]">Senior (12+ años)</p>
-                      <p className="mt-1 text-[#C8CFD6]">{pillar.senior12Objective}</p>
-                    </div>
-                  )}
-                </div>
-
-                <p className="border-t border-[#222A31] pt-3 text-xs leading-relaxed text-[#939DA7]">
-                  <strong className="text-[#E8E6E1]">Aporte logopédico:</strong> {pillar.logopedicSupport}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        {/* Part B: Technical Sciences & Computing Curriculum */}
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
-            <h3 className="font-editorial text-xl font-semibold text-[#E8E6E1]">
-              2. Ciencias técnicas e informáticas que aborda el proyecto
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {TECHNICAL_SCIENCE_UNITS.map((unit) => (
-              <article
-                key={unit.id}
-                className="rounded-xl border border-[#262E35] bg-[#151A1E] p-5 space-y-3.5 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-[#E8E6E1]">{unit.discipline}</h4>
-                    <span className="font-terminal text-[11px] text-[#E5A93C]">{unit.phase}</span>
-                  </div>
-
-                  {showNovice && (
-                    <div className="text-xs leading-relaxed text-[#C8CFD6]">
-                      <span className="font-terminal text-[11px] font-semibold text-[#E5A93C]">8+ Novicio · </span>
-                      {unit.novice8Approach}
-                    </div>
-                  )}
-
-                  {showSenior && (
-                    <div className="text-xs leading-relaxed text-[#C8CFD6]">
-                      <span className="font-terminal text-[11px] font-semibold text-[#52B788]">12+ Senior · </span>
-                      {unit.senior12Approach}
-                    </div>
-                  )}
-                </div>
-
-                <div className="border-t border-[#222A31] pt-3 space-y-1.5 text-xs">
-                  <p className="font-terminal text-[11px] text-[#939DA7]">
-                    Vocabulario clave: <span className="text-[#E8E6E1]">{unit.keyVocabulary.join(' · ')}</span>
-                  </p>
-                  <p className="text-[#939DA7]">
-                    <strong className="text-[#C8CFD6]">Aplicación real:</strong> {unit.realWorldTransfer}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        {/* Part C: Accommodations for Families, Teachers & Speech Therapists */}
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center gap-2">
-            <HeartHandshake className="h-4 w-4 text-[#E5A93C]" aria-hidden="true" />
-            <h3 className="font-editorial text-xl font-semibold text-[#E8E6E1]">
-              3. Pautas para acompañamiento en casa, aula y gabinete logopédico
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {LOGOPEDIC_ACCOMMODATIONS.map((acc) => (
-              <div key={acc.id} className="rounded-xl border border-[#262E35] bg-[#111519] p-5 space-y-2">
-                <h4 className="text-sm font-semibold text-[#E8E6E1]">{acc.title}</h4>
-                <p className="text-xs leading-relaxed text-[#B6BEC6]">{acc.detail}</p>
-                <p className="font-terminal text-[11px] text-[#52B788] pt-1">{acc.recommendedFor}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Part D: Dual-RAG Guidelines, SPDX Legal Gate & Interactive Explorer */}
-        <DualRagEducationalSection />
-      </section>
     </main>
   );
 }
