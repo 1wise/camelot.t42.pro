@@ -955,6 +955,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       buildId: BUILD_ID,
       sceneImageVersion: "profile-scenes-v1",
       mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
+      forgeProgressVersion: "tracked-recreation-v1",
       releaseTag: RELEASE_TAG,
       protocolVersion: '3.0',
       host: T42_HOST_LABEL,
@@ -2064,6 +2065,7 @@ REGLAS ESTRICTAS:
       buildId: BUILD_ID,
       sceneImageVersion: "profile-scenes-v1",
       mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
+      forgeProgressVersion: "tracked-recreation-v1",
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',
@@ -6334,6 +6336,8 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     advanceJourney?: boolean;
     mamaWorldPreparation?: unknown;
     requireIdleVm?: boolean;
+    trackedRecreation?: boolean;
+    clientRequestId?: string;
     reuseIfSealed?: boolean;
     foxBook?: FoxBookRequestInput;
     profileAxes?: Record<string, number>;
@@ -6961,6 +6965,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
           visualPrompt = sanitizeVisualPromptForSd(puckDraftRaw.visualPrompt, deterministicPlan.visualPrompt);
         }
         if (puckResolved.usedLocalFallback) {
+          opts?.onProgress?.({stage:'Validación de Puck: se utiliza el respaldo local.',progressPct:82,engineKey:'puck',engineStatus:'fallback'});
           usedLocalFallback = true;
           const reasonTag = puckSemanticRejectDetail ? `semantic_or_schema:${puckSemanticRejectDetail}` : puckResolved.fallbackReason;
           if (reasonTag) {
@@ -7001,6 +7006,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
         miniyoLabRaw = miniyoResolved.value.obj;
         miniyoMutation = cleanStr(miniyoResolved.value.mutation, miniyoMutation, 280);
         if (miniyoResolved.usedLocalFallback) {
+          opts?.onProgress?.({stage:'Validación de Miniyo.v2: se utiliza el respaldo local.',progressPct:84,engineKey:'miniyo',engineStatus:'fallback'});
           usedLocalFallback = true;
           if (miniyoResolved.fallbackReason) {
             fallbackReasons.push(`miniyo:${miniyoResolved.fallbackReason}`);
@@ -7529,6 +7535,8 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
     ownerTeamId?: string;
     ownerWorldKey: string;
     targetJourney: number;
+    clientRequestId?: string;
+    requestSha256?: string;
     status: 'running' | 'completed' | 'failed';
     stage: string;
     progressPct: number;
@@ -7564,14 +7572,9 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
   const pruneForgeJobs = () => {
     const now = Date.now();
     for (const [id, job] of labyrinthForgeJobs.entries()) {
-      if (job.expiresAtMs <= now) {
+      if (job.status !== 'running' && job.expiresAtMs <= now) {
         labyrinthForgeJobs.delete(id);
       }
-    }
-    while (labyrinthForgeJobs.size > MAX_FORGE_JOBS) {
-      const oldest = labyrinthForgeJobs.keys().next().value;
-      if (!oldest) break;
-      labyrinthForgeJobs.delete(oldest);
     }
   };
 
@@ -7591,6 +7594,14 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
     const rawTeamId = typeof body.teamId === 'string' && body.teamId.trim() ? body.teamId.trim().slice(0, 64) : undefined;
     const advanceJourney = Boolean(body.advanceJourney);
     const callerToken = extractWorldToken(req);
+    const tracked = body.trackedRecreation === true;
+    const requestId = tracked ? String(body.clientRequestId || '') : undefined;
+    if (tracked && (!advanceJourney || !/^rf_[a-f0-9]{32}$/.test(requestId || '') || body.requireIdleVm !== true)) {
+      res.status(400).json({ok:false,error:'Identificador o contrato de recreación inválido.'}); return;
+    }
+    const requestSha = tracked ? crypto.createHash('sha256').update(JSON.stringify(body)).digest('hex') : undefined;
+    const ownerWorldKey = rawTeamId ? `team:${rawTeamId}` : `solo:${rawSessionId}`;
+
 
     if (!rawSessionId || !isValidSessionIdentifier(rawSessionId)) {
       res.status(400).json({ ok: false, error: 'Se requiere un identificador de sesión acreditado (sessionId) válido.' });
@@ -7598,7 +7609,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
     }
 
     let existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId);
-    if ((IS_BAREMETAL_PLATFORM || alawiseRag.configuration().enabled) && !existingWorld) {
+    if ((tracked || IS_BAREMETAL_PLATFORM || alawiseRag.configuration().enabled) && !existingWorld) {
       res.status(403).json({ ok: false, reason: 'world_not_accredited', error: 'Acredita primero la partida antes de forjar.' });
       return;
     }
@@ -7619,6 +7630,16 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
         return;
       }
 
+      // A lost POST response may be retried only with this same immutable request ID.
+      // Verify membership first; recover the original job even after it completes.
+      if (tracked) {
+        const original = [...labyrinthForgeJobs.values()].find(j=>j.ownerWorldKey===ownerWorldKey && j.ownerSessionId===rawSessionId && j.clientRequestId===requestId);
+        if (original) {
+          if (original.requestSha256 !== requestSha) {res.status(409).json({ok:false,error:'La solicitud ya existe con otros parámetros.'});return;}
+          res.status(202).json({ok:true,attachedToExistingJob:true,jobId:original.jobId,jobToken:original.jobToken,status:original.status,stage:original.stage,progressPct:original.progressPct,engineStates:original.engineStates,stagesLog:original.stagesLog});
+          return;
+        }
+      }
       await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
       existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId) ?? existingWorld;
 
@@ -7673,7 +7694,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       }
     }
 
-    const ownerWorldKey = rawTeamId ? `team:${rawTeamId}` : `solo:${rawSessionId}`;
+
     const targetJourney = existingWorld
       ? advanceJourney
         ? existingWorld.journeyRevision + 1
@@ -7683,6 +7704,11 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
     // 3. Single-flight (W03): si ya hay un trabajo de forja 'running' para esta misma (partida, jornada),
     // adjuntar a la misma tarea en curso si pertenece al mismo titular/equipo, o rechazar con 403 si es otra sesión ajena
     for (const existingJob of labyrinthForgeJobs.values()) {
+      if (tracked && existingJob.ownerWorldKey===ownerWorldKey && existingJob.ownerSessionId===rawSessionId && existingJob.clientRequestId===requestId) {
+        if (existingJob.requestSha256!==requestSha) {res.status(409).json({ok:false,error:'La solicitud ya existe con otros parámetros.'});return;}
+        res.status(202).json({ok:true,attachedToExistingJob:true,jobId:existingJob.jobId,jobToken:existingJob.jobToken,status:existingJob.status,stage:existingJob.stage,progressPct:existingJob.progressPct,engineStates:existingJob.engineStates,stagesLog:existingJob.stagesLog});
+        return;
+      }
       if (
         existingJob.status === 'running' &&
         existingJob.ownerWorldKey === ownerWorldKey &&
@@ -7704,6 +7730,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
           });
           return;
         }
+        if (tracked || existingJob.clientRequestId) {res.status(409).json({ok:false,error:'Ya hay una forja en curso para este mundo.'});return;}
         res.status(202).json({
           ok: true,
           attachedToExistingJob: true,
@@ -7719,6 +7746,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       }
     }
 
+    if (labyrinthForgeJobs.size >= MAX_FORGE_JOBS) {res.status(503).json({ok:false,error:'El registro de forjas está ocupado. Espera a que concluyan los trabajos anteriores.'});return;}
     const hydrated = hydrateFoxBookInput(body.foxBook);
     const jobId = `fg_${crypto.randomBytes(10).toString('hex')}`;
     const jobToken = crypto.randomBytes(24).toString('hex');
@@ -7731,6 +7759,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       ownerTeamId: rawTeamId,
       ownerWorldKey,
       targetJourney,
+      ...(tracked ? {clientRequestId:requestId,requestSha256:requestSha} : {}),
       status: 'running',
       stage: 'Preparando hechos deterministas y guion de Puck (GPT-OSS 20B)...',
       progressPct: 6,
@@ -7765,7 +7794,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
     const transitionTimeoutMs = Math.max(effectiveAppLlmTimeoutMs, 180_000);
 
     void executeReinventSceneV3(
-      { ...body, transitionMode: true, dayNumber: targetJourney, foxBook: hydrated },
+      { ...body, transitionMode: true, dayNumber: tracked ? body.dayNumber : targetJourney, foxBook: hydrated },
       {
         timeoutOverrideMs: transitionTimeoutMs,
         worldToken: callerToken,
@@ -7791,6 +7820,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       const current = labyrinthForgeJobs.get(jobId);
       if (!current) return;
       current.updatedAtMs = Date.now();
+      current.expiresAtMs = current.updatedAtMs + FORGE_JOB_TTL_MS;
       const atSec = Math.round((current.updatedAtMs - current.startedAtMs) / 1000);
       if (outcome.ok) {
         current.status = 'completed';
@@ -7809,6 +7839,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       const current = labyrinthForgeJobs.get(jobId);
       if (!current) return;
       current.updatedAtMs = Date.now();
+      current.expiresAtMs = current.updatedAtMs + FORGE_JOB_TTL_MS;
       const atSec = Math.round((current.updatedAtMs - current.startedAtMs) / 1000);
       const msg = err instanceof Error ? err.message : String(err || 'Error interno inesperado en la forja');
       current.status = 'failed';
@@ -7827,6 +7858,8 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       status: job.status,
       stage: job.stage,
       progressPct: job.progressPct,
+      engineStates: job.engineStates,
+      stagesLog: job.stagesLog,
       bookSummary: job.bookSummary,
     });
   });

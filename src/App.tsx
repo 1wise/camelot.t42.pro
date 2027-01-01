@@ -1,3 +1,4 @@
+import { trackRecreation, initialTrackedProgress, type TrackedForgeProgress } from './engine/trackedRecreation';
 import { parseMamaWorldIntent, freeWorldIntent } from './engine/mamaWorldPreparation';
 import { sceneForProfile, selectSceneProfile, rememberScene, sceneStorageProjection } from './engine/sceneMemory';
 import { normalizeTrainingCommand } from './engine/trainingCommandLexicon';
@@ -466,7 +467,7 @@ export function App() {
   const [isRewritingBook, setIsRewritingBook] = useState(false);
   const [isReinventingScene, setIsReinventingScene] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
-  const [reforgeDialog, setReforgeDialog] = useState<{status:'running'|'completed'|'failed';elapsedSec:number;error:string|null}|null>(null);
+  const [reforgeDialog, setReforgeDialog] = useState<({status:'running'|'completed'|'failed';elapsedSec:number;error:string|null}&TrackedForgeProgress)|null>(null);
   const reforgeBusyRef=useRef(false);
   useEffect(()=>{
     if(reforgeDialog?.status!=='running')return;
@@ -2120,7 +2121,7 @@ export function App() {
   ) => {
     if(reforgeBusyRef.current || transitionForge.open || isGeneratingImage)return;
     reforgeBusyRef.current=true;
-    setReforgeDialog({status:'running',elapsedSec:0,error:null});
+    setReforgeDialog({status:'running',elapsedSec:0,error:null,...initialTrackedProgress()});
     setIsReinventingScene(true);
     setFoxError(null);
     setSceneImageError(null);
@@ -2159,8 +2160,7 @@ export function App() {
       const activeToken =
         await ensureWorldAccredited(state.sessionId, activeSquad?.teamId);
       // Paso 1: Puck (:17005) y Miniyo.v2 (:17003) forjan nueva jornada; Mariane (:17001) en espera bajo consulta
-      const result = await postJsonSafe<ReinventResponse>(
-        '/api/reinvent-scene-v3',
+      const result = await trackRecreation<ReinventResponse>(
         {
           sessionId: state.sessionId,
           teamId: activeSquad?.teamId,
@@ -2185,8 +2185,8 @@ export function App() {
             deviations: currentDelirium.deviations,
           },
         },
-        activeToken ? { Authorization: `Bearer ${activeToken}` } : undefined,
-        false, // no repeated mutation on ambiguous network failure
+        activeToken || undefined,
+        (progress)=>setReforgeDialog(prev=>prev?.status==='running'?{...prev,...progress}:prev),
       );
 
       const data = result.data;
@@ -2987,14 +2987,14 @@ export function App() {
 
   const reforgeOverlayNode = reforgeDialog && (
     <LabyrinthTransitionOverlay
-      open variant="recreate" indeterminate
+      open variant="recreate" indeterminate={reforgeDialog.indeterminate}
       status={reforgeDialog.status}
-      stage={reforgeDialog.status==='running'?'Preparando una nueva escena con Puck y Miniyo.v2':reforgeDialog.status==='completed'?'Expediente confirmado por el servidor':'Resultado no confirmado'}
-      progressPct={reforgeDialog.status==='completed'?100:0}
+      stage={reforgeDialog.stage}
+      progressPct={reforgeDialog.progressPct}
       elapsedSec={reforgeDialog.elapsedSec}
       engineMode={state.foxCompanion.engine}
-      engineStates={{puck:reforgeDialog.status==='completed'?'done':'pending',miniyo:reforgeDialog.status==='completed'?'done':'pending',mariane:'standby',image:'standby'}}
-      stagesLog={[]}
+      engineStates={reforgeDialog.engineStates}
+      stagesLog={reforgeDialog.stagesLog}
       bookSummary={{bookTitle:state.foxAccess.fullBook?.bookTitle,bookKey:state.foxAccess.bookKeyGrouped,bookChars:0,chaptersCount:0,teamMembers:[],extraDataKeys:[]}}
       travelerAlias={state.foxAccess.travelerAlias || state.helpProfile.alias || 'Viajero'}
       trainingProfileLabel={TRAINING_PROFILES[state.trainingProfile].label}

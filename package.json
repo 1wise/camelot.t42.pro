@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/puck-rag.test.mjs && node --import tsx --test tests/alawise-rag.test.ts tests/fox-continuity.test.ts tests/camelot-review-acceptance.test.ts tests/fox-top144-puck-tree.test.ts tests/mariane-cerco-prompt.test.ts tests/unified-world-vm.test.ts tests/puck-v3-reassignment.test.ts tests/maria-integration-v3rc.test.ts tests/scene-images.test.ts tests/mama-learning-cycle.test.ts tests/mama-world-preparation.test.ts"
+    "test": "node --test tests/puck-rag.test.mjs && node --import tsx --test tests/alawise-rag.test.ts tests/fox-continuity.test.ts tests/camelot-review-acceptance.test.ts tests/fox-top144-puck-tree.test.ts tests/mariane-cerco-prompt.test.ts tests/unified-world-vm.test.ts tests/puck-v3-reassignment.test.ts tests/maria-integration-v3rc.test.ts tests/scene-images.test.ts tests/mama-learning-cycle.test.ts tests/mama-world-preparation.test.ts tests/tracked-recreation.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
