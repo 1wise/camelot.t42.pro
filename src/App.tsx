@@ -9,6 +9,7 @@ import { ConfrontationView } from './components/ConfrontationView';
 import { DefeatView } from './components/DefeatView';
 import { DossierView } from './components/DossierView';
 import { DownloadAndGuideView } from './components/DownloadAndGuideView';
+import { t42ContactUrl } from './components/T42Contact';
 import { IntroScreen, type FoxManualVerificationPayload } from './components/IntroScreen';
 import { IpxeBootView } from './components/IpxeBootView';
 import {
@@ -3726,6 +3727,9 @@ export function App() {
             >
               Descargas y Guía
             </button>
+            <a href={t42ContactUrl()} target="_blank" rel="noopener" referrerPolicy="origin" className="hover:text-[#e1be7a]">
+              Contacto T42
+            </a>
             <button
               type="button"
               onClick={() => setState((prev) => ({ ...prev, mode: 'INTRO' }))}

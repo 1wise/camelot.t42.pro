@@ -1,0 +1,4 @@
+c8f7f124e2d2852f38a0d261f764ab3f0947594eac95853e11bf62eb70bc063a  src/components/BetaHubSection.tsx
+90d6bb54ad061acae84d94538a3e1684125764367b9b6ebc706524ccc3ef6df8  src/App.tsx
+c64613bf5f605e4ddbb86a4bbee746188e6e9856c01232cef7d6081c1fbce5eb  src/components/T42Contact.tsx
+60e9bfa973346f4b95fa2d31e311a2cfc33fac6fa6e8738808610c2fe6461176  tests/t42-contact.test.ts

@@ -309,3 +309,7 @@ La RC1 conserva el modo de dos mesas de Mama Office y añade el seguimiento de f
 Tras una recreación confirmada, el examen optativo entre jornadas ofrece cinco preguntas de fundamentos de la disciplina y contraste transversal, corregidas por clave determinista. Sin cronómetro ni sanción por omisión o error. El resultado local (0–5) orienta el repaso; los casos y las pruebas del juego permanecen independientes. El banco inicial no sustituye a una evaluación individual por dossier o a la revisión humana del tutor.
 
 Activación en Camelot: [instrucciones de Mariane y Erudito](Maria/out/2027-01-01-mariane-erudito/README.md). Compatible con las dos bases 3.1 RC1 (con o sin seguimiento de forja), una vez terminadas las partidas y consultas. Comprobaciones: npm test (85 pruebas), TypeScript y Vite. Los ensayos con modelos simulados no acreditan el funcionamiento en vivo de Excalibur.
+
+
+### Contacto institucional
+En Descargas y Guía → Panel de Beta Test se abre el formulario central de [T42](https://t42.pro/contacto/) y el correo info@t42.pro. La exportación JSON de la partida es privada. [Parche frontend](Maria/out/2027-01-01-contacto/README.md), sin reiniciar servicios.

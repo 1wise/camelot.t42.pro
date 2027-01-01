@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { evaluateAngelitoPhases } from '../data/angelitoPhases';
 import type { ActiveView, GameState } from '../types/game';
+import { T42Contact, T42_CONTACT_EMAIL } from './T42Contact';
 
 interface BetaHubSectionProps {
   state: GameState;
@@ -100,7 +101,7 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
       appVersion: '2.9.0',
       exportedAt: new Date().toISOString(),
       platform: 'labyrinth.t42.pro',
-      contactEmail: 'jeeves@t42.pro',
+      contactEmail: T42_CONTACT_EMAIL,
       repository: 'https://github.com/1wise/labyrinth.t42.pro/tree/edicion/mariane-2.9.0/web',
       betaProgress: {
         doneObjectives,
@@ -184,8 +185,8 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-[#939DA7]">
             Progreso verificado en vivo ({doneObjectives}/{totalObjectives} hitos completados). Puedes exportar tu
-            informe JSON para enviarlo a <span className="text-[#E8E6E1]">jeeves@t42.pro</span>, restaurar partidas de
-            prueba o comprobar el estado real del servidor Excalibur/OVH.
+            informe JSON como copia privada de la partida, restaurar partidas de prueba o comprobar
+            el servidor. Para comentarios y consultas, usa el formulario institucional de T42. No envíes el JSON completo ni datos de menores.
           </p>
         </div>
 
@@ -331,14 +332,12 @@ export function BetaHubSection({ state, onJumpToView, onImportSession }: BetaHub
             repositorio ni vuestra estructura documentada de despliegue.
           </p>
         </div>
-        <a
-          href="mailto:jeeves@t42.pro?subject=Beta%20Test%20labyrinth.t42.pro"
-          className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#37424D] bg-[#151A1E] px-3.5 py-2 font-terminal text-xs text-[#E8E6E1] transition-colors hover:border-[#E5A93C] hover:text-[#E5A93C] whitespace-nowrap shrink-0"
-        >
+        <a href="#contacto-t42" className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#37424D] bg-[#151A1E] px-3.5 py-2 font-terminal text-xs text-[#E8E6E1] hover:text-[#E5A93C]">
           <Mail className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
-          Feedback → jeeves@t42.pro
+          Contacto institucional
         </a>
       </div>
+      <T42Contact />
     </section>
   );
 }
