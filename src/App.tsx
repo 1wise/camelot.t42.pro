@@ -1,3 +1,4 @@
+import { sceneForProfile, selectSceneProfile, rememberScene, sceneStorageProjection } from './engine/sceneMemory';
 import { normalizeTrainingCommand } from './engine/trainingCommandLexicon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, Clock, ExternalLink, RotateCcw, Shield, Users } from 'lucide-react';
@@ -201,6 +202,7 @@ function createInitialState(): GameState {
     trainingProfile: 'systems',
     phase1Hesitations: createInitialPhase1Hesitations(),
     reinventedScene: null,
+    scenesByProfile: {},
     recreatedWorld: null,
     reinventedScenesCount: 0,
     generatedImagesCount: 0,
@@ -336,13 +338,6 @@ function loadSavedState(): { state: GameState; exists: boolean } {
         ...parsed,
         prologue: { ...fresh.prologue, ...parsed.prologue },
         foxAccess: hydratedFox,
-        trainingProfile:
-          parsed.trainingProfile === 'data' ||
-          parsed.trainingProfile === 'systems' ||
-          parsed.trainingProfile === 'monitor' ||
-          parsed.trainingProfile === 'penetration'
-            ? parsed.trainingProfile
-            : fresh.trainingProfile,
         phase1Hesitations: {
           ...fresh.phase1Hesitations,
           ...(parsed.phase1Hesitations ?? {}),
@@ -350,7 +345,9 @@ function loadSavedState(): { state: GameState; exists: boolean } {
             ? parsed.phase1Hesitations.hesitationLog
             : [],
         },
-        reinventedScene: parsed.reinventedScene ?? null,
+        ...selectSceneProfile({ trainingProfile: parsed.trainingProfile ?? fresh.trainingProfile,
+          reinventedScene: parsed.reinventedScene ?? null, scenesByProfile: parsed.scenesByProfile },
+          parsed.trainingProfile === 'data' || parsed.trainingProfile === 'systems' || parsed.trainingProfile === 'monitor' || parsed.trainingProfile === 'penetration' ? parsed.trainingProfile : fresh.trainingProfile),
         recreatedWorld: parsed.recreatedWorld ?? null,
         reinventedScenesCount: Number(parsed.reinventedScenesCount) || 0,
         generatedImagesCount: Number(parsed.generatedImagesCount) || 0,
@@ -910,16 +907,7 @@ export function App() {
   useEffect(() => {
     try {
       // Avoid overflowing localStorage quota with large inline base64 scene images or huge full books
-      let stateForStorage: GameState = state;
-      if (stateForStorage.reinventedScene?.imageUrl && stateForStorage.reinventedScene.imageUrl.startsWith('data:image/')) {
-        stateForStorage = {
-          ...stateForStorage,
-          reinventedScene: {
-            ...stateForStorage.reinventedScene,
-            imageUrl: undefined,
-          },
-        };
-      }
+      let stateForStorage: GameState = { ...state, ...sceneStorageProjection(state) };
       if (
         stateForStorage.foxAccess.fullBook?.bookFullText &&
         stateForStorage.foxAccess.fullBook.bookFullText.length > 32_000
@@ -986,8 +974,7 @@ export function App() {
             });
       return {
         ...prev,
-        trainingProfile: profileId,
-        reinventedScene: null,
+        ...selectSceneProfile(prev, profileId),
         livingBook: nextLiving,
       };
     });
@@ -1442,7 +1429,7 @@ export function App() {
           ...prev.foxAccess,
           labyrinthScriptForged: true,
         },
-        reinventedScene: record,
+        ...rememberScene(prev, record),
         recreatedWorld: resPayload.recreatedWorld ?? prev.recreatedWorld,
         reinventedScenesCount: reusedExisting ? prev.reinventedScenesCount : prev.reinventedScenesCount + 1,
         round42: prev.round42.preliminaryCompleted
@@ -2148,6 +2135,7 @@ export function App() {
     let nextVisualPrompt = '';
     let nextMarianeStory = '';
     let nextProfileId: TrainingProfileId = state.trainingProfile;
+    let nextSceneId = '';
 
     try {
       const activeToken =
@@ -2213,13 +2201,11 @@ export function App() {
         miniyoMutation: data.miniyoMutation || '',
         hesitationMirror: data.hesitationMirror || '',
         visualPrompt: nextVisualPrompt,
-        imageUrl: state.reinventedScene?.profileId === profileId ? state.reinventedScene.imageUrl : undefined,
-        imageEngineLabel:
-          state.reinventedScene?.profileId === profileId ? state.reinventedScene.imageEngineLabel : undefined,
         enginesUsed: enginesList,
         totalTokens,
       };
 
+      nextSceneId = record.id;
       const combinedStanza = [
         `[${profileId.toUpperCase()} · ${record.title}]`,
         record.marianeStory,
@@ -2229,9 +2215,9 @@ export function App() {
         .filter(Boolean)
         .join(' ');
 
-      setState((prev) => ({
+      setState((prev) => prev.sessionId !== state.sessionId ? prev : ({
         ...prev,
-        reinventedScene: record,
+        ...rememberScene(prev, record),
         recreatedWorld: data.recreatedWorld ?? prev.recreatedWorld,
         reinventedScenesCount: prev.reinventedScenesCount + 1,
         terminalLines: [
@@ -2278,6 +2264,7 @@ export function App() {
           hesitationDigest: hesitationSummary.compactDigest,
           hesitationSignals: hesitationSummary.totalSignals,
           deliriumLevel: currentDelirium.level,
+          variation: state.generatedImagesCount,
           cwd: state.cwd,
         });
 
@@ -2289,15 +2276,16 @@ export function App() {
         }
 
         setState((prev) => {
-          if (!prev.reinventedScene) return prev;
+          const scene = sceneForProfile(prev, nextProfileId);
+          if (prev.sessionId !== state.sessionId || !scene || scene.id !== nextSceneId) return prev;
           return {
             ...prev,
-            reinventedScene: {
-              ...prev.reinventedScene,
+            ...rememberScene(prev, {
+              ...scene,
               imageUrl: imgRes.data!.imageUrl,
-              imageEngineLabel: imgRes.data!.imageEngineLabel || prev.reinventedScene.imageEngineLabel,
-              visualPrompt: imgRes.data!.visualPrompt || prev.reinventedScene.visualPrompt,
-            },
+              imageEngineLabel: imgRes.data!.imageEngineLabel || scene.imageEngineLabel,
+              visualPrompt: imgRes.data!.visualPrompt || scene.visualPrompt,
+            }),
             generatedImagesCount: prev.generatedImagesCount + 1,
           };
         });
@@ -2312,7 +2300,9 @@ export function App() {
     setIsGeneratingImage(true);
     setSceneImageError(null);
     const hesitationSummary = summarizePhase1Hesitations(state.phase1Hesitations);
-    const profileSpec = TRAINING_PROFILES[state.trainingProfile];
+    const profileId = state.trainingProfile;
+    const profileSpec = TRAINING_PROFILES[profileId];
+    const requestedScene = sceneForProfile(state, profileId);
     const currentDelirium = assessDeliriumState(state);
 
     try {
@@ -2325,11 +2315,12 @@ export function App() {
       }>('/api/scene-image-v3', {
         trainingProfile: state.trainingProfile,
         engine: state.foxCompanion.engine,
-        visualPrompt: state.reinventedScene?.visualPrompt || '',
-        sceneSummary: state.reinventedScene?.marianeStory || profileSpec.openingPassage,
+        visualPrompt: requestedScene?.visualPrompt || '',
+        sceneSummary: requestedScene?.marianeStory || profileSpec.openingPassage,
         hesitationDigest: hesitationSummary.compactDigest,
         hesitationSignals: hesitationSummary.totalSignals,
         deliriumLevel: currentDelirium.level,
+        variation: state.generatedImagesCount,
         cwd: state.cwd,
       });
 
@@ -2343,23 +2334,26 @@ export function App() {
       }
 
       setState((prev) => {
-        const baseSpec = TRAINING_PROFILES[prev.trainingProfile];
-        const nextRecord: ReinventedSceneRecord = prev.reinventedScene
+        if (prev.sessionId !== state.sessionId) return prev;
+        const existing = sceneForProfile(prev, profileId);
+        if (existing?.id !== requestedScene?.id) return prev;
+        const baseSpec = profileSpec;
+        const nextRecord: ReinventedSceneRecord = existing
           ? {
-              ...prev.reinventedScene,
+              ...existing,
               imageUrl: data.imageUrl,
-              imageEngineLabel: data.imageEngineLabel || prev.reinventedScene.imageEngineLabel,
-              visualPrompt: data.visualPrompt || prev.reinventedScene.visualPrompt,
+              imageEngineLabel: data.imageEngineLabel || existing.imageEngineLabel,
+              visualPrompt: data.visualPrompt || existing.visualPrompt,
             }
           : {
               id: `img_${Date.now()}`,
               timestamp: nowHHMM(),
-              profileId: prev.trainingProfile,
+              profileId,
               title: baseSpec.baseStoryTitle,
               marianeStory: baseSpec.openingPassage,
               puckTrainingDrill: baseSpec.coreDrills[0] || baseSpec.specificTrainingAim,
-              miniyoMutation: `Miniyo.v2 renueva el espejo visual de ${prev.cwd} para tu entrenamiento ${baseSpec.shortLabel}.`,
-              hesitationMirror: summarizePhase1Hesitations(prev.phase1Hesitations).deliriumMirrorLabel,
+              miniyoMutation: `Miniyo.v2 renueva el espejo visual de ${state.cwd} para tu entrenamiento ${baseSpec.shortLabel}.`,
+              hesitationMirror: hesitationSummary.deliriumMirrorLabel,
               visualPrompt: data.visualPrompt || baseSpec.visualAtmospherePrompt,
               imageUrl: data.imageUrl,
               imageEngineLabel: data.imageEngineLabel,
@@ -2368,7 +2362,7 @@ export function App() {
             };
         return {
           ...prev,
-          reinventedScene: nextRecord,
+          ...rememberScene(prev, nextRecord),
           generatedImagesCount: prev.generatedImagesCount + 1,
         };
       });

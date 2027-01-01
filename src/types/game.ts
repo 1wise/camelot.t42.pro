@@ -615,6 +615,8 @@ export interface GameState {
   phase1Hesitations: Phase1HesitationState;
   /** Escena reinventada más reciente (texto de los 3 motores + imagen regenerada) */
   reinventedScene: ReinventedSceneRecord | null;
+  /** Última escena por disciplina: la pestaña no destruye texto ni imagen. */
+  scenesByProfile?: Partial<Record<TrainingProfileId, ReinventedSceneRecord>>;
   /** Contenido real recreado por los 3 motores para la Pasarela, el Laberinto (/subroot) y las Pruebas */
   recreatedWorld: RecreatedWorldContent | null;
   /** Contador de escenas reinventadas e imágenes generadas en esta partida */

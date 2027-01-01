@@ -1,3 +1,4 @@
+import { scenePrompt, sceneBackdrop, imageDataUrl } from './src/server/sceneVisuals.ts';
 import { isNarrativeTemplate, selectAcademicReading, academicReading } from "./src/server/academicReading.js";
 import 'dotenv/config';
 import crypto from 'node:crypto';
@@ -950,6 +951,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       service: 'lsdlaberinto',
       version: APP_VERSION,
       buildId: BUILD_ID,
+      sceneImageVersion: "profile-scenes-v1",
       releaseTag: (fileConfig.plataforma?.releaseTag || 'v3.0-rc.1-maria').trim(),
       protocolVersion: '3.0',
       host: T42_HOST_LABEL,
@@ -2046,6 +2048,7 @@ REGLAS ESTRICTAS:
     res.json({
       version: APP_VERSION,
       buildId: BUILD_ID,
+      sceneImageVersion: "profile-scenes-v1",
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',
@@ -5867,6 +5870,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     hesitationSignals?: number;
     deliriumLevel?: number;
     seed?: number;
+    variation?: number;
   }): string {
     const dLevel = Math.max(0, Math.min(4, Number(params.deliriumLevel) || 0));
     const seedStr = `${params.profileId}|${params.cwd}|${params.visualPrompt}|d${dLevel}|${params.seed ?? Date.now()}`;
@@ -5945,23 +5949,8 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     const focalY = Math.round(290 + (rand() - 0.5) * (dLevel >= 2 ? 170 : 90));
     const horizonY = Math.round(455 + (rand() - 0.5) * (dLevel >= 2 ? 95 : 45));
 
-    // Architectural arches receding into the subterranean corridor (warped into psychedelic fractals at delirium >= 2)
-    const arches: string[] = [];
-    const archCount = dLevel >= 3 ? 11 : dLevel === 2 ? 8 : 6;
-    for (let i = 0; i < archCount; i++) {
-      const depth = i / Math.max(1, archCount - 1);
-      const w = Math.round(1140 - depth * 820);
-      const archH = Math.round(540 - depth * 355);
-      const x = Math.round(focalX - w / 2 + (rand() - 0.5) * (dLevel >= 2 ? 140 : 18));
-      const y = Math.round(horizonY - archH * 0.72 + (dLevel >= 2 ? (rand() - 0.5) * 90 : 0));
-      const opacity = (0.28 + depth * 0.52).toFixed(2);
-      const tilt = dLevel >= 2 ? Math.round((rand() - 0.5) * dLevel * 18) : 0;
-      const strokeColor =
-        dLevel >= 3 && i % 3 === 0 ? '#c8ff00' : i % 2 === 0 ? pal.accent : pal.secondary;
-      arches.push(
-        `<g transform="rotate(${tilt} ${focalX} ${focalY})"><path d="M ${x} ${horizonY + 120} L ${x} ${y + archH * 0.35} Q ${x + w / 2} ${y - (dLevel >= 2 ? 90 : 30)} ${x + w} ${y + archH * 0.35} L ${x + w} ${horizonY + 120}" fill="none" stroke="${strokeColor}" stroke-opacity="${opacity}" stroke-width="${(2.6 - depth * 1.1).toFixed(1)}" /></g>`,
-      );
-    }
+    // Distinct substantive settings rather than the same vaulted corridor.
+    const arches = sceneBackdrop(params.profileId, params.variation ?? Math.floor(rand() * 3), pal, horizonY);
     if (dLevel >= 2) {
       for (let s = 0; s < dLevel * 5; s++) {
         const r = Math.round(40 + s * (dLevel >= 3 ? 34 : 48));
@@ -6118,18 +6107,14 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     engine?: 'gemma_local' | 'gemini_api' | 'guion_local';
     hesitationSignals?: number;
     deliriumLevel?: number;
+    variation?: number;
   }): Promise<
     | { ok: true; imageUrl: string; imageEngineLabel: string }
     | { ok: false; status: number; error: string }
   > {
     const dLevel = Math.max(0, Math.min(4, Number(params.deliriumLevel) || 0));
-    const safePrompt = [
-      dLevel >= 2
-        ? 'Psychedelic fractured AI-delirium fever-dream illustration for LSDLaberinto (labyrinth.t42.pro). Acid magenta, neon cyan, broken kaleidoscopic mirrors, impossible melting clocks, chromatic aberration, no text.'
-        : 'Atmospheric dark editorial graphic-novel illustration for LSDLaberinto (labyrinth.t42.pro). Palette: deep olive-charcoal shadows (#141914), warm amber gold (#e1be7a), muted sage green (#a7dca4).',
-      'Wide 16:9 cinematic framing, painterly ink and chiaroscuro lighting, no text, no letters, no watermark.',
-      `Scene: ${params.visualPrompt.slice(0, 420)}`,
-    ].join(' ');
+    const variant = Number.isSafeInteger(params.variation) && params.variation! >= 0 ? params.variation! % 3 : Math.floor(Math.random() * 3);
+    const { prompt: safePrompt, negative: negPrompt } = scenePrompt(params.profileId, params.visualPrompt, dLevel, variant);
 
     // Prioridad 1: servidor local de imágenes en Excalibur (sd-server /sdapi/v1/txt2img Holmes nítido + fallback OpenAI-compat)
     if (LOCAL_IMAGE_URL) {
@@ -6142,13 +6127,6 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         const baseUrl = LOCAL_IMAGE_URL.replace(/\/+$/, '');
         const isOpenAiCompat = baseUrl.endsWith('/images/generations');
 
-        const holmesStyle =
-          'Victorian Edwardian detective study, The Strand Magazine ink engraving aesthetic, gaslight chiaroscuro, parchment blueprints, high-contrast sepia charcoal sketch';
-        const psySuffix =
-          'psychedelic surrealism, bioluminescent fractal geometry, iridescent chromatic aberration, dreamlike labyrinth architecture, glowing analog CRT haze, ultra detailed, vivid palette';
-        const negPrompt =
-          'photorealistic, boring, flat lighting, low contrast, watermark, text, logo, blurry, modern neon, 3d render, photorealistic plastic, signature, deformed hands';
-
         let upstream: Response;
         if (isOpenAiCompat) {
           upstream = await fetch(baseUrl, {
@@ -6156,7 +6134,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({
-              prompt: `${safePrompt}, ${holmesStyle}, ${psySuffix}`,
+              prompt: safePrompt,
               size: '512x512',
               response_format: 'b64_json',
             }),
@@ -6167,12 +6145,13 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({
-              prompt: `${safePrompt}, ${holmesStyle}, ${psySuffix}`,
+              prompt: safePrompt,
               negative_prompt: negPrompt,
               steps: 18,
               cfg_scale: 7.0,
-              width: 512,
-              height: 512,
+              width: 576,
+              height: 320,
+              seed: Math.floor(Math.random() * 2147483647),
               sampler_name: 'euler_a',
             }),
           });
@@ -6180,24 +6159,13 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
 
         if (upstream.ok) {
           const data = (await upstream.json()) as Record<string, unknown>;
-          const sdImages = Array.isArray(data.images) ? (data.images as string[]) : [];
-          if (sdImages.length > 0 && typeof sdImages[0] === 'string') {
-            const b64 = sdImages[0].includes(',') ? sdImages[0].split(',', 1)[1] : sdImages[0];
-            return {
-              ok: true,
-              imageUrl: `data:image/png;base64,${b64}`,
-              imageEngineLabel: 'Local SD 1.5 (stable-diffusion.cpp · :7860)',
-            };
-          }
+          const sdImages = Array.isArray(data.images) ? data.images : [];
+          const sdImage = imageDataUrl(sdImages[0]);
+          if (sdImage) return { ok: true, imageUrl: sdImage, imageEngineLabel: 'Local SD 1.5 (stable-diffusion.cpp · :7860)' };
           const oaiData = Array.isArray(data.data) ? (data.data as Array<Record<string, unknown>>) : [];
-          const b64Json = typeof oaiData[0]?.b64_json === 'string' ? oaiData[0].b64_json : '';
-          if (b64Json) {
-            return {
-              ok: true,
-              imageUrl: `data:image/png;base64,${b64Json}`,
-              imageEngineLabel: 'Local Image (OpenAI-compat)',
-            };
-          }
+          const oaiImage = imageDataUrl(oaiData[0]?.b64_json);
+          if (oaiImage) return { ok: true, imageUrl: oaiImage, imageEngineLabel: 'Local Image (OpenAI-compat)' };
+
         }
       } catch {
         // Silencioso en hosts sin sd-server (:7860): continúa hacia SVG local
@@ -6215,6 +6183,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         hesitationSignals: params.hesitationSignals,
         deliriumLevel: dLevel,
         seed: Date.now() ^ Math.floor(Math.random() * 1e9),
+        variation: variant,
       });
       return {
         ok: true,
@@ -6288,6 +6257,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         hesitationSignals?: number;
         deliriumLevel?: number;
         cwd?: string;
+        variation?: number;
       };
 
       const profileId = resolveTrainingProfile(body.trainingProfile);
@@ -6310,6 +6280,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         engine,
         hesitationSignals: Number(body.hesitationSignals) || 0,
         deliriumLevel,
+        variation: body.variation,
       });
       if (!imgResult.ok) {
         res.status(imgResult.status).json({ error: imgResult.error });
