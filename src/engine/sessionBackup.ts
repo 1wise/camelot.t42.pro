@@ -5,6 +5,11 @@ import {BUILTIN_STORY_TREES,createPhase2Session,exportPhase2SaveJson,importPhase
 
 export const BACKUP_SCHEMA='t42-game-save-v1';
 export const CASES='labyrinth_eigo1_cases_v1', TREES='labyrinth_eigo1_generated_cases_v1', ACTIVE='labyrinth_eigo1_active_tree_v1';
+// Old keys remain untouched: they have no reliable owner. Never adopt them automatically.
+export function mesaStorageKeys(sessionId?:string){
+  const suffix=':partida:'+encodeURIComponent(sessionId||'practica-independiente');
+  return {cases:CASES+suffix,trees:TREES+suffix,active:ACTIVE+suffix};
+}
 const EXAM='t42-erudito-examen-v1:', REVIEW='t42-erudito-autoevaluacion-v1';
 const MAX_BYTES=40*1024*1024;
 export const MAX_BACKUP_BYTES=MAX_BYTES;
@@ -79,10 +84,11 @@ export type ParsedBackup=SessionBackup&{legacy:boolean};
 export function buildSessionBackup(state:GameState,storage?:Store):SessionBackup{
   const clean=validateGame(state);
   if(!storage)return {schemaVersion:BACKUP_SCHEMA,exportedAt:new Date().toISOString(),state:clean,mesa:null,erudito:{exams:{},reviews:{}}};
-  const active=storage.getItem(ACTIVE);
+  const keys=mesaStorageKeys(clean.sessionId);
+  const active=storage.getItem(keys.active);
   let mesa:Phase2SessionState|null=null;
   if(safeId(active)){
-    const saved=safeRead(storage,CASES), extra=safeRead(storage,TREES);
+    const saved=safeRead(storage,keys.cases), extra=safeRead(storage,keys.trees);
     const row=obj(saved)?saved[active]:null;
     if(row){
       const exported=JSON.parse(exportPhase2SaveJson(row,obj(extra)?extra:{}));
@@ -117,12 +123,13 @@ export function restoreBackupAnnex(backup:ParsedBackup,storage:Store,main?:{key:
   const changes=new Map<string,string|null>();
   if(main)changes.set(main.key,main.value);
   if(!backup.legacy){
+  const keys=mesaStorageKeys(backup.state.sessionId);
   if(backup.mesa){
     const m=backup.mesa;
-    changes.set(CASES,JSON.stringify({...safeRead(storage,CASES),[m.treeId]:m}));
-    if(m.activeTreeSnapshot)changes.set(TREES,JSON.stringify({...safeRead(storage,TREES),[m.treeId]:m.activeTreeSnapshot}));
-    changes.set(ACTIVE,m.treeId);
-  }else changes.set(ACTIVE,null);
+    changes.set(keys.cases,JSON.stringify({...safeRead(storage,keys.cases),[m.treeId]:m}));
+    if(m.activeTreeSnapshot)changes.set(keys.trees,JSON.stringify({...safeRead(storage,keys.trees),[m.treeId]:m.activeTreeSnapshot}));
+    changes.set(keys.active,m.treeId);
+  }else changes.set(keys.active,null);
   for(const [k,v] of Object.entries(backup.erudito.exams))changes.set(EXAM+k,JSON.stringify(v));
   if(Object.keys(backup.erudito.reviews).length)changes.set(REVIEW,JSON.stringify({...safeRead(storage,REVIEW),...backup.erudito.reviews}));
   }

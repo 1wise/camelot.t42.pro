@@ -1,0 +1,4 @@
+# Mesa de Cerco · aislamiento por partida
+Una saga nueva empieza con Jornada 1 y un expediente original nuevo. Los dos casos de referencia no desaparecen, pero no heredan ramas cerradas. El historial de expedientes, las sesiones guardadas y la selección activa se guardan por sessionId. Una recarga de esa sesión conserva su Mesa; otra sesión no la lee. Guardar/recuperar JSON opera únicamente sobre la sesión del archivo.
+Las tres claves globales antiguas no tienen propietario fiable: se conservan sin modificarlas y no se incorporan automáticamente a una partida nueva. Antes de desplegar, descargar el JSON de la Mesa antigua si se quiere utilizar esa partida.
+Instalar en Camelot con `sudo bash apply.sh --apply`, con la partida guardada; refrescar el navegador. No se modifica el gateway, VM, servidor, ni expedientes del servidor.

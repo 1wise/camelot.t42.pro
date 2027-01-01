@@ -961,6 +961,14 @@ export function App() {
 
   const handleResetGame = () => {
     const fresh = createInitialState();
+    // A new saga must not inherit the preceding Mesa, squad or in-memory world token.
+    currentWorldScope.current='';
+    accreditedWorldKeyRef.current=null;
+    setInMemoryWorldToken(null);
+    setActiveSquad(null);
+    setEiGoLaunchConfig({mode:'solo_all_branches',roomCode:'SALA-EIGO1',branch:'sys'});
+    setMamaCentralTrigger(0);
+    setRestoreRevision(n=>n+1);
     setState(fresh);
     setConfrontError(null);
     setVoiceError(null);
@@ -3549,7 +3557,7 @@ export function App() {
           </main>
         ) : state.activeView === 'fase2_go' ? (
           <Phase2GoView
-            key={`${restoreRevision}_${eiGoLaunchConfig.mode}_${eiGoLaunchConfig.roomCode}_${eiGoLaunchConfig.branch}`}
+            key={`${state.sessionId}_${restoreRevision}_${eiGoLaunchConfig.mode}_${eiGoLaunchConfig.roomCode}_${eiGoLaunchConfig.branch}`}
             initialMode={eiGoLaunchConfig.mode}
             initialRoomCode={eiGoLaunchConfig.roomCode}
             initialBranch={eiGoLaunchConfig.branch}

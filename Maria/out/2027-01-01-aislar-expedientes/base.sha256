@@ -1,0 +1,4 @@
+8a5556ff471f5cc036921560e3e86077c77ef8e84d3349ce90f9f3fb30f44855  src/App.tsx
+7d5558206a43685075d78f8b215dbeca3d6faea93f0103b38c395fac4b6bda0a  src/components/Phase2GoView.tsx
+ef0f493529fe66daf5cc2fd497ca35e1f64307ab8c87ec82c13348cf9cccd5da  src/engine/sessionBackup.ts
+0c68c616a6149470528adb6f1675386cc6a192e2bcba22c770902cea0f90b765  tests/session-backup.test.ts

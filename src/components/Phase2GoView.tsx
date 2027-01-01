@@ -1,3 +1,5 @@
+import {bootstrapInitialPhase2State,loadSavedCaseSessions,type InitialPhase2Bootstrap} from '../engine/mesaBootstrap';
+import {mesaStorageKeys} from '../engine/sessionBackup';
 import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
 import { MarianeStudyCases } from './MarianeStudyCases';
 import type {MarianeStudyCase} from '../types/marianeStudy';
@@ -54,14 +56,12 @@ import {
   evaluateDefenseSummary,
   executePruneWithMiniyo,
   generateMarianeNovelChapters,
-  generateOriginalDossier,
   getCaseLabBridge,
   getSceneById,
   getTreeById,
   getUniqueProofCount,
   getVisualForScene,
   mergeMultiplayerRoomSnapshot,
-  mintOriginalDossierSeed,
   previewPruneWithMiniyo,
   recordVisitActiveTime,
   startNewJourneyOriginalDossier,
@@ -188,125 +188,6 @@ function formatClock(ms: number): string {
   return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
 
-const CASES_STORAGE_KEY = 'labyrinth_eigo1_cases_v1';
-const EXTRA_TREES_STORAGE_KEY = 'labyrinth_eigo1_generated_cases_v1';
-const ACTIVE_TREE_STORAGE_KEY = 'labyrinth_eigo1_active_tree_v1';
-
-function loadSavedCaseSessions(): Record<string, Phase2SessionState> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(CASES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, Phase2SessionState>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function loadSavedExtraTrees(): Record<string, StoryTreeSpec> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(EXTRA_TREES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, StoryTreeSpec>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function loadActiveTreeId(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(ACTIVE_TREE_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-interface InitialPhase2Bootstrap {
-  initialExtraTrees: Record<string, StoryTreeSpec>;
-  initialSession: Phase2SessionState;
-}
-
-function bootstrapInitialPhase2State(params: {
-  initialTreeId?: string;
-  initialMode: PlayMode;
-  initialRoomCode: string;
-  initialBranch: InvariantBranch;
-  labState?: GameState;
-}): InitialPhase2Bootstrap {
-  const savedSessions = loadSavedCaseSessions();
-  const savedTrees = loadSavedExtraTrees();
-  const mergedTrees: Record<string, StoryTreeSpec> = { ...savedTrees };
-
-  // Rehydrate any embedded activeTreeSnapshot so restored sessions never lose their original dossier
-  for (const s of Object.values(savedSessions)) {
-    if (s?.activeTreeSnapshot?.id && !mergedTrees[s.activeTreeSnapshot.id]) {
-      mergedTrees[s.activeTreeSnapshot.id] = s.activeTreeSnapshot;
-    }
-  }
-
-  const preferredTreeId = params.initialTreeId || loadActiveTreeId() || undefined;
-  if (preferredTreeId) {
-    const existingSaved = savedSessions[preferredTreeId];
-    if (existingSaved && existingSaved.schemaVersion === 't42-phase2-save-v1' && Array.isArray(existingSaved.claims)) {
-      if (existingSaved.activeTreeSnapshot?.id) {
-        mergedTrees[existingSaved.activeTreeSnapshot.id] = existingSaved.activeTreeSnapshot;
-      }
-      return {
-        initialExtraTrees: mergedTrees,
-        initialSession: {
-          ...existingSaved,
-          playMode: params.initialMode,
-          roomCode: params.initialRoomCode || existingSaved.roomCode,
-          assignedBranch: params.initialBranch || existingSaved.assignedBranch,
-          marianeFeed: Array.isArray(existingSaved.marianeFeed) ? existingSaved.marianeFeed : [],
-        },
-      };
-    }
-    if (BUILTIN_STORY_TREES[preferredTreeId] || mergedTrees[preferredTreeId]) {
-      return {
-        initialExtraTrees: mergedTrees,
-        initialSession: createPhase2Session({
-          treeId: preferredTreeId,
-          boardSize: 9,
-          playMode: params.initialMode,
-          roomCode: params.initialRoomCode,
-          assignedBranch: params.initialBranch,
-          phase1Outcome: params.labState
-            ? { seenEvidenceIds: params.labState.expedition.independentProofsRead }
-            : undefined,
-          extraTrees: mergedTrees,
-        }),
-      };
-    }
-  }
-
-  // First fresh visit: mint Jornada 1 original seeded dossier (Fact-First -> StoryTree)
-  const freshSeed = mintOriginalDossierSeed(1);
-  const generated = generateOriginalDossier({
-    seed: freshSeed,
-    journeyNumber: 1,
-    boardSize: 9,
-  });
-  mergedTrees[generated.tree.id] = generated.tree;
-
-  return {
-    initialExtraTrees: mergedTrees,
-    initialSession: createPhase2Session({
-      treeId: generated.tree.id,
-      boardSize: 9,
-      playMode: params.initialMode,
-      roomCode: params.initialRoomCode,
-      assignedBranch: params.initialBranch,
-      journeyNumber: 1,
-      extraTrees: mergedTrees,
-    }),
-  };
-}
-
 export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
   initialMode = 'solo_all_branches',
   initialRoomCode = 'SALA-EIGO1',
@@ -337,7 +218,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
   );
   const [imagesLibrary, setImagesLibrary] = useState<StaticImageManifestItem[]>(STATIC_IMAGES_MANIFEST.items);
   const [caseSessionsMap, setCaseSessionsMap] = useState<Record<string, Phase2SessionState>>(() =>
-    loadSavedCaseSessions(),
+    loadSavedCaseSessions(labState?.sessionId),
   );
   const [session, setSession] = useState<Phase2SessionState>(
     () => initialBootstrapRef.current!.initialSession,
@@ -457,25 +338,25 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
   // Persist generated adaptive worlds & IA-less collected trees in localStorage
   useEffect(() => {
     try {
-      window.localStorage.setItem(EXTRA_TREES_STORAGE_KEY, JSON.stringify(extraTrees));
+      window.localStorage.setItem(mesaStorageKeys(labState?.sessionId).trees, JSON.stringify(extraTrees));
     } catch {
       // localStorage quota optional
     }
-  }, [extraTrees]);
+  }, [extraTrees,labState?.sessionId]);
 
   // Persist active case session in localStorage by treeId so switching Cases or reloading restores verbatim without regenerating
   useEffect(() => {
     setCaseSessionsMap((prev) => {
       const next = { ...prev, [session.treeId]: session };
       try {
-        window.localStorage.setItem(CASES_STORAGE_KEY, JSON.stringify(next));
-        window.localStorage.setItem(ACTIVE_TREE_STORAGE_KEY, session.treeId);
+        window.localStorage.setItem(mesaStorageKeys(labState?.sessionId).cases, JSON.stringify(next));
+        window.localStorage.setItem(mesaStorageKeys(labState?.sessionId).active, session.treeId);
       } catch {
         // localStorage quota optional
       }
       return next;
     });
-  }, [session]);
+  }, [session,labState?.sessionId]);
 
   // Auto-sync verified /subroot proofs (e.g. F31, A31, R31) into the active Case whenever labState updates
   useEffect(() => {
