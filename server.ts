@@ -56,6 +56,7 @@ import {
 } from './src/server/engineRolePolicy.ts';
 import { AlaWiseRagClient } from './src/server/alawiseRagClient.ts';
 import { FoxRagClient } from './src/server/foxRagClient.ts';
+import { createMarianeOrientationReader, MARIANE_ORIENTATION_RULES, projectStudyCases } from './src/server/marianeOrientation.ts';
 import { anecdoteProfile, composeMarianeAnecdote } from './src/server/marianeAnecdote.ts';
 import { resolveFoxContinuity, projectFoxFormativeReceipt } from './src/server/foxContinuity.ts';
 import { buildMinimalPuckSceneInput } from './src/engine/portableArtifacts.ts';
@@ -682,6 +683,7 @@ export interface CreateT42AppOptions {
 export async function createT42ExpressApp(options?: CreateT42AppOptions): Promise<express.Express> {
   const alawiseRag = options?.alawiseRagClientOverride ?? AlaWiseRagClient.fromEnvironment();
   const foxRag = options?.foxRagClientOverride ?? FoxRagClient.fromEnvironment();
+  const readMarianeOrientation = createMarianeOrientationReader({alawise:alawiseRag,fox:foxRag});
   const despachoPrivateStore = options?.privateStateDirOverride
     ? new DespachoPrivateStore(options.privateStateDirOverride)
     : defaultDespachoPrivateStore;
@@ -956,6 +958,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       sceneImageVersion: "profile-scenes-v1",
       mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
       forgeProgressVersion: "tracked-recreation-v1",
+      marianeOrientationVersion: "erudito-study-v1",
       releaseTag: RELEASE_TAG,
       protocolVersion: '3.0',
       host: T42_HOST_LABEL,
@@ -1819,7 +1822,9 @@ REGLAS ESTRICTAS:
 1. Trabajas EXCLUSIVAMENTE con los hechos ya observados del expediente ${record.expedienteId} y las citas de tu 3-RAG analítico (${ragMod}).
 2. JAMÁS inventes archivos, reveles hechos no observados ni infieras culpa/engaño por pausas de respuesta.
 3. Si faltan pruebas independientes, dilo explícitamente en "unknowns" y pon "canConcludeFromEvidence": false.
-4. Responde SOLO JSON válido en español:
+4. Los dos RAG externos son referencias formativas, jamás pruebas del expediente.
+${MARIANE_ORIENTATION_RULES}
+5. Responde SOLO JSON válido en español:
 {"message":"<=260 chars","promptQuestion":"pregunta breve ¿...? <=140 chars","competingHypotheses":["...","..."],"nextVerificationCheck":"<=160 chars","unknowns":["..."]}`;
 
     const userPrompt = [
@@ -1851,7 +1856,7 @@ REGLAS ESTRICTAS:
     });
 
     if (!llmRes.ok) {
-      res.json(buildFallbackPayload(llmRes.rejectReason || `http_${llmRes.status}`));
+      res.json({...buildFallbackPayload(llmRes.rejectReason || `http_${llmRes.status}`),studyCases:projectStudyCases(foxAnalyticalRag)});
       return;
     }
 
@@ -1916,6 +1921,7 @@ REGLAS ESTRICTAS:
       promptQuestion: resolved.value.promptQuestion,
       alawiseRag: alawiseAnalyticalRag.receipt,
       foxRag: foxAnalyticalRag.receipt,
+      studyCases: projectStudyCases(foxAnalyticalRag),
       source: resolved.usedLocalFallback ? 'guion_local' : 'local_gemma',
       usedLocalFallback: resolved.usedLocalFallback,
       ...(resolved.fallbackReason ? { fallbackReason: resolved.fallbackReason } : {}),
@@ -2066,6 +2072,7 @@ REGLAS ESTRICTAS:
       sceneImageVersion: "profile-scenes-v1",
       mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
       forgeProgressVersion: "tracked-recreation-v1",
+      marianeOrientationVersion: "erudito-study-v1",
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',
@@ -5180,6 +5187,7 @@ Reglas:
       guidance?: string;
       engine?: 'gemma_local' | 'gemini_api' | 'guion_local';
       localModel?: string;
+      trainingProfile?: string;
       ragMod?: 'qwen_triage' | 'qwen_formacion' | 'mariane_triage' | 'mariane_formacion' | 'core_alawise' | 'story';
       comFlt?: 0 | 1;
       incCor?: 0 | 1;
@@ -5205,6 +5213,8 @@ Reglas:
 
     const engine = body.engine || 'guion_local';
     const modelSpec = resolveExcaliburModelSpec(body.localModel, 'local_gemma');
+    const integratedMariane = engine === 'gemma_local' && modelSpec.id === 'local_gemma';
+    const orientation = integratedMariane ? await readMarianeOrientation(body.trainingProfile || 'systems') : undefined;
     const ragMod: 'qwen_triage' | 'qwen_formacion' | 'core_alawise' | 'story' =
       body.ragMod === 'qwen_triage' || body.ragMod === 'mariane_triage'
         ? 'qwen_triage'
@@ -5249,6 +5259,7 @@ Reglas:
         modelId: modelSpec.id,
         modelLabel: `${ragMod} · Abstención SPDX`,
         ragCitations: dualRag,
+        studyCases: orientation?.studyCases,
         tokenBudget: {
           promptTokens,
           outputTokens: estimateTokens(reply),
@@ -5364,6 +5375,7 @@ Devuelve SOLO JSON: {"reply":"...","observation":"max 85 chars","suggestedComman
         : '';
 
     const userContextPrompt = [
+      ...(!dualRag && orientation?.promptBlock ? [orientation.promptBlock] : []),
       ...(dualRag ? [dualRag.promptBlock] : foxRag?.block ? [foxRag.block] : []),
       ...(puckDirectedBlock ? [puckDirectedBlock] : []),
       `LIBRO_FOX: ${foxDigest}`,
@@ -5374,7 +5386,8 @@ Devuelve SOLO JSON: {"reply":"...","observation":"max 85 chars","suggestedComman
       `GUIA: "${guidance}"`,
     ].join('\n');
 
-    const promptTokens = estimateTokens(systemPrompt + '\n' + userContextPrompt);
+    const integratedSystemPrompt = integratedMariane ? systemPrompt + '\n' + MARIANE_ORIENTATION_RULES : systemPrompt;
+    const promptTokens = estimateTokens(integratedSystemPrompt + '\n' + userContextPrompt);
     const qwenSampling = dualRag
       ? dualRag.sampling
       : ragStore.getQwenProfile('qwen_triage');
@@ -5382,7 +5395,7 @@ Devuelve SOLO JSON: {"reply":"...","observation":"max 85 chars","suggestedComman
     if (engine === 'gemma_local') {
       const result = await callExcaliburLlamaServer({
         spec: modelSpec,
-        systemPrompt,
+        systemPrompt: integratedSystemPrompt,
         userPrompt: userContextPrompt,
         maxTokens: dualRag ? 640 : 420,
         temperature: isStoryEngine ? qwenSampling.temperature : 0.65,
@@ -5422,6 +5435,7 @@ Devuelve SOLO JSON: {"reply":"...","observation":"max 85 chars","suggestedComman
         modelFile: modelSpec.defaultModel,
         modelLabel: dualRag ? `${modelSpec.name} · ${dualRag.rag_mod}` : `${modelSpec.name} · ${modelSpec.vendor}`,
         ragCitations: dualRag || undefined,
+        studyCases: orientation?.studyCases,
         tokenBudget: {
           promptTokens: result.promptTokens,
           outputTokens: result.outputTokens,
@@ -8471,6 +8485,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       configuredProvider?: string;
       query?: string;
       sceneId?: string;
+      branch?: string;
       seenEvidenceIds?: string[];
       semaphore?: string;
       simulateFailure?: boolean;
@@ -8526,13 +8541,15 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       return;
     }
 
-    const spec = EXCALIBUR_LOCAL_MODELS[requestedProvider as ExcaliburLocalModelId];
+    const spec = getConfiguredExcaliburModelSpec(requestedProvider as ExcaliburLocalModelId);
     const hrBlock = character === 'Mariane' ? loadHrSharedSnippets() : '';
+    const orientation = character === 'Mariane' && requestedProvider === 'local_gemma' ? await readMarianeOrientation(body.branch || 'sys') : undefined;
     const sysPrompt =
       character === 'Mariane'
         ? `Eres Mariane (continuidad narrativa y protagonista del cotejo en ${EI_GO_RELEASE}, UN SOLO BANDO FIJO).
 LÓGICA DEL JUEGO: El jugador o equipo te ayuda pasándote pruebas e indicaciones para explorar el cerco contra Miniyo.v2. No garantices su cierre ni fuerces una salida.
 Habla en primera persona (máx 3 frases en español), agradece o evalúa la indicación recibida, nunca inventes ni reveles evidencias fuera de [${seenEvidenceIds.join(', ') || 'ninguna'}], y termina con una pregunta breve en formato prompt pidiendo el siguiente paso o prueba. Sin sermones ni razonamiento interno.
+${MARIANE_ORIENTATION_RULES}
 ${hrBlock}`
         : character === 'Miniyo.v2'
           ? `Eres Miniyo.v2 (zorro en el espejo en Ei-go-1). Reaccionas miméticamente a las jugadas del usuario dentro de un presupuesto finito de variables generables. Habla en español sobrio y astuto (máx 3 frases). NO reveles evidencias fuera de [${seenEvidenceIds.join(', ')}] ni anuncies un despertar.`
@@ -8541,7 +8558,7 @@ ${hrBlock}`
     const llmRes = await callExcaliburLlamaServer({
       spec,
       systemPrompt: sysPrompt,
-      userPrompt: `Versión: ${EI_GO_RELEASE} | Escena: ${String(body.sceneId || 'fase2')} | Semáforo: ${String(body.semaphore || 'green_finca')} | Evidencias vistas: [${seenEvidenceIds.join(', ')}] | Indicación del jugador para Mariane: ${query || 'Contraste de la sala actual'}`,
+      userPrompt: `${orientation?.promptBlock || ''}\nVersión: ${EI_GO_RELEASE} | Escena: ${String(body.sceneId || 'fase2')} | Semáforo: ${String(body.semaphore || 'green_finca')} | Evidencias vistas: [${seenEvidenceIds.join(', ')}] | Indicación del jugador para Mariane: ${query || 'Contraste de la sala actual'}`,
       maxTokens: 260,
       timeoutMs: 45_000,
       temperature: character === 'Mariane' ? 0.35 : 0.65,
@@ -8560,6 +8577,7 @@ ${hrBlock}`
           configuredProvider: requestedProvider,
           configuredRoute: spec.defaultBaseUrl,
           respondingModel: 'guion_local (respaldo automático · sin salto a nube)',
+          studyCases: orientation?.studyCases,
           fallbackUsed: true,
           paidApiCalled: false,
         },
@@ -8578,6 +8596,7 @@ ${hrBlock}`
         configuredProvider: requestedProvider,
         configuredRoute: spec.defaultBaseUrl,
         respondingModel: spec.defaultModel,
+        studyCases: orientation?.studyCases,
         fallbackUsed: false,
         paidApiCalled: false,
       },
@@ -8652,8 +8671,9 @@ ${hrBlock}`
       return;
     }
 
-    const spec = EXCALIBUR_LOCAL_MODELS[requestedProvider as ExcaliburLocalModelId];
+    const spec = getConfiguredExcaliburModelSpec(requestedProvider as ExcaliburLocalModelId);
     const hrBlock = loadHrSharedSnippets();
+    const orientation = requestedProvider === 'local_gemma' ? await readMarianeOrientation(body.branch || 'sys') : undefined;
     const sysPrompt = `Eres Mariane (Gemma 3 12B · Orientación formativa, cotejo y resolución con el jugador · UN SOLO BANDO FIJO en ${EI_GO_RELEASE}).
 LÓGICA CENTRAL DEL JUEGO: El jugador o los jugadores te ayudan pasándote pruebas, señales y decisiones para explorar el cerco frente a Miniyo.v2. No garantices su cierre ni fuerces una salida cuando la aventura no tenga solución.
 En cada movimiento del cerco respondes en primera persona en dos líneas claras en español:
@@ -8663,14 +8683,15 @@ REGLAS ESTRICTAS:
 - NUNCA menciones ni reveles evidencias que no estén en [${seenEvidenceIds.join(', ') || 'ninguna'}].
 - NUNCA deduzcas culpa, engaño ni diagnóstico personal por pausas o tiempos de respuesta.
 - Sin sermones, sin etiquetas de razonamiento ni prefijos como assistantanalysis o reasoning:.
+${MARIANE_ORIENTATION_RULES}
 ${hrBlock}`;
 
     const llmRes = await callExcaliburLlamaServer({
       spec,
       systemPrompt: sysPrompt,
-      userPrompt: `Ayuda recién recibida del jugador: "${String(body.stepTrigger || 'movimiento').slice(0, 120)}" | Réplica de Miniyo.v2: "${miniyoLine || 'observando el tablero'}" | Escena: ${String(body.sceneId || 'fase2')} | Rama: ${String(body.branch || 'sys')} | Semáforo: ${String(body.semaphore || 'green_finca')} (${Number(body.saturationPct ?? 0)}%) | Afirmaciones abiertas: ${Number(body.openClaimsCount ?? 0)} | Faltas: ${Number(body.faultsCount ?? 0)} | Evidencias vistas: [${seenEvidenceIds.join(', ') || 'ninguna'}] | Guía base: ${baseline} | Prompt base: ${baselinePromptQuestion}`,
-      maxTokens: 180,
-      timeoutMs: 18_000,
+      userPrompt: `${orientation?.promptBlock || ''}\nAyuda recién recibida del jugador: "${String(body.stepTrigger || 'movimiento').slice(0, 120)}" | Réplica de Miniyo.v2: "${miniyoLine || 'observando el tablero'}" | Escena: ${String(body.sceneId || 'fase2')} | Rama: ${String(body.branch || 'sys')} | Semáforo: ${String(body.semaphore || 'green_finca')} (${Number(body.saturationPct ?? 0)}%) | Afirmaciones abiertas: ${Number(body.openClaimsCount ?? 0)} | Faltas: ${Number(body.faultsCount ?? 0)} | Evidencias vistas: [${seenEvidenceIds.join(', ') || 'ninguna'}] | Guía base: ${baseline} | Prompt base: ${baselinePromptQuestion}`,
+      maxTokens: 220,
+      timeoutMs: Math.min(effectiveAppLlmTimeoutMs, 60_000),
       temperature: 0.35,
       enableThinking: false,
       expectJson: false,
@@ -8682,6 +8703,7 @@ ${hrBlock}`;
         releaseTag: EI_GO_RELEASE,
         message: baseline,
         promptQuestion: baselinePromptQuestion,
+        studyCases: orientation?.studyCases,
         source: 'guion_local',
         fallbackUsed: true,
         paidApiCalled: false,
@@ -8700,6 +8722,7 @@ ${hrBlock}`;
       releaseTag: EI_GO_RELEASE,
       message: cleanedMessage.slice(0, 420),
       promptQuestion: extractedPromptQuestion.slice(0, 220),
+      studyCases: orientation?.studyCases,
       source: 'local_gemma',
       respondingModel: spec.defaultModel,
       fallbackUsed: false,

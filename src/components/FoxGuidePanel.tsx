@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { MarianeAnecdotePanel } from './MarianeAnecdotePanel';
+import { MarianeStudyCases } from './MarianeStudyCases';
 import {
   AlertTriangle,
   BookOpen,
@@ -284,6 +284,7 @@ export function FoxGuidePanel({
               Observación: {lastTurn.observation}
             </p>
 
+            <MarianeStudyCases cases={lastTurn.studyCases} />
             {/* Dual-RAG SPDX Citations, Verbatim Blockquotes (CC-BY-ND-4.0) & Forced Abstention */}
             {lastTurn.ragCitations && (
               <div className="mt-2 space-y-2 border-t border-[#293126] pt-2.5">
@@ -546,7 +547,7 @@ export function FoxGuidePanel({
           )}
         </div>
       )}
-      <MarianeAnecdotePanel profile={state.trainingProfile} />
+
     </section>
   );
 }

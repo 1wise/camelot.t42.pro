@@ -1,3 +1,4 @@
+import type {MarianeStudyCase} from './types/marianeStudy';
 import { trackRecreation, initialTrackedProgress, type TrackedForgeProgress } from './engine/trackedRecreation';
 import { parseMamaWorldIntent, freeWorldIntent } from './engine/mamaWorldPreparation';
 import { sceneForProfile, selectSceneProfile, rememberScene, sceneStorageProjection } from './engine/sceneMemory';
@@ -467,6 +468,7 @@ export function App() {
   const [isRewritingBook, setIsRewritingBook] = useState(false);
   const [isReinventingScene, setIsReinventingScene] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const reforgeExamRef=useRef<{profile:TrainingProfileId;journey:number;checkpoint:string}|null>(null);
   const [reforgeDialog, setReforgeDialog] = useState<({status:'running'|'completed'|'failed';elapsedSec:number;error:string|null}&TrackedForgeProgress)|null>(null);
   const reforgeBusyRef=useRef(false);
   useEffect(()=>{
@@ -2121,6 +2123,7 @@ export function App() {
   ) => {
     if(reforgeBusyRef.current || transitionForge.open || isGeneratingImage)return;
     reforgeBusyRef.current=true;
+    reforgeExamRef.current={profile:state.trainingProfile,journey:state.expedition.dayNumber,checkpoint:state.sessionId+':'+state.expedition.dayNumber+':'+state.trainingProfile};
     setReforgeDialog({status:'running',elapsedSec:0,error:null,...initialTrackedProgress()});
     setIsReinventingScene(true);
     setFoxError(null);
@@ -2422,10 +2425,12 @@ export function App() {
         suggestedCommand?: string | null;
         tokenBudget?: TokenBudgetTelemetry;
         ragCitations?: DualRagCitationPayload;
+        studyCases?: MarianeStudyCase[];
       }>('/api/fox-guide', {
         guidance,
         engine: engineRequested,
         localModel,
+        trainingProfile:state.trainingProfile,
         ragMod,
         comFlt,
         incCor,
@@ -2482,6 +2487,7 @@ export function App() {
         modelLabel: data.modelLabel ?? engineRequested,
         tokenBudget: data.tokenBudget,
         ragCitations: data.ragCitations,
+        studyCases: data.studyCases,
         guidance,
         reply: data.reply || 'Escucho tu indicación desde el umbral.',
         observation: data.observation || '',
@@ -2998,6 +3004,7 @@ export function App() {
       bookSummary={{bookTitle:state.foxAccess.fullBook?.bookTitle,bookKey:state.foxAccess.bookKeyGrouped,bookChars:0,chaptersCount:0,teamMembers:[],extraDataKeys:[]}}
       travelerAlias={state.foxAccess.travelerAlias || state.helpProfile.alias || 'Viajero'}
       trainingProfileLabel={TRAINING_PROFILES[state.trainingProfile].label}
+      exam={reforgeExamRef.current || undefined}
       error={reforgeDialog.error}
       onRetryWithEngine={()=>{}}
       onEnterWithoutReforge={()=>{}}

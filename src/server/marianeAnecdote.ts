@@ -21,7 +21,7 @@ const clean=(value:unknown,max:number):string|null=>{
 export async function composeMarianeAnecdote(profile:AlaWiseProfile,readers:Readers,synth:Synthesis,variant=0){
   const [a,f]=await Promise.all([readers.alawise.retrieve(profile,'mariane_analysis'),readers.fox.retrieve(profile,'mariane_analysis')]);
   const statuses={alawise:a.receipt.status,fox:f.receipt.status};
-  const failure=(reason:string)=>({ok:false,status:'unavailable' as const,profile,reason,corpora:statuses});
+  const failure=(reason:string)=>({ok:false as const,status:'unavailable' as const,profile,reason,corpora:statuses});
   const aHits=a.context||[],fHits=f.context||[];
   const aa=aHits[variant%Math.max(1,aHits.length)],ff=fHits[Math.floor(variant/Math.max(1,aHits.length))%Math.max(1,fHits.length)];
   if(a.receipt.status!=='retrieved'||f.receipt.status!=='retrieved'||!aa||!ff||f.receipt.collection!=='observatorio')return failure('both_corpora_required');
@@ -43,7 +43,7 @@ export async function composeMarianeAnecdote(profile:AlaWiseProfile,readers:Read
         if(phrase.length>=40&&returned.includes(phrase))return failure('verbatim_overlap');
       }
     }
-    return {ok:true,status:'retrieved' as const,profile,classification:'analogia_formativa_no_probatoria' as const,variant,anecdote,interpretationA,interpretationB,uncertainty,question,
+    return {ok:true as const,status:'retrieved' as const,profile,classification:'analogia_formativa_no_probatoria' as const,variant,anecdote,interpretationA,interpretationB,uncertainty,question,
       sources:{alawise:aRef,fox:fRef},corpora:statuses,foxSnapshotGeneratedAt:f.receipt.snapshotGeneratedAt};
   }catch{return failure('model_unavailable');}
 }

@@ -1,3 +1,4 @@
+import type {MarianeStudyCase} from './marianeStudy';
 import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
 export type GameMode = 'INTRO' | 'EXPLORING' | 'CONFRONTATION' | 'VICTORY' | 'DEFEAT';
 
@@ -443,6 +444,7 @@ export interface FoxGuideTurn {
   modelLabel: string;
   tokenBudget?: TokenBudgetTelemetry;
   ragCitations?: DualRagCitationPayload;
+  studyCases?: MarianeStudyCase[];
   executed: boolean;
 }
 

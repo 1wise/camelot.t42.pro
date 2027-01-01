@@ -1,3 +1,5 @@
+import {EruditeExam} from './EruditeExam';
+import type {TrainingProfileId} from '../types/game';
 import {
   AlertTriangle,
   ArrowRight,
@@ -45,6 +47,7 @@ export interface LabyrinthTransitionOverlayProps {
   bookSummary: LabyrinthTransitionBookSummary;
   travelerAlias: string;
   trainingProfileLabel: string;
+  exam?: {profile:TrainingProfileId;journey:number;checkpoint:string};
   error?: string | null;
   onRetryWithEngine: (engine: 'gemma_local' | 'guion_local') => void;
   onEnterWithoutReforge: () => void;
@@ -72,6 +75,7 @@ export function LabyrinthTransitionOverlay({
   bookSummary,
   travelerAlias,
   trainingProfileLabel,
+  exam,
   error,
   onRetryWithEngine,
   onEnterWithoutReforge,
@@ -137,7 +141,7 @@ export function LabyrinthTransitionOverlay({
       aria-labelledby="labyrinth-transition-title"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f0c]/92 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#454d40] bg-[#141914] shadow-2xl">
+      <div className="max-h-[95vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#454d40] bg-[#141914] shadow-2xl">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-3 border-b border-[#343c30] bg-[#182017] px-5 py-3.5">
           <div className="flex items-center gap-2 font-terminal text-xs text-[#e1be7a]">
@@ -182,6 +186,7 @@ export function LabyrinthTransitionOverlay({
             </p>
           </div>
 
+          {variant==='recreate'&&status==='completed'&&exam&&<EruditeExam key={exam.checkpoint} {...exam}/>}
           {/* Progress bar */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">

@@ -301,3 +301,11 @@ Se agradecen revisiones de código, correcciones documentales, nuevas fichas de 
 
 **T42 · OpenMinds — aprender a leer, contrastar, administrar y decidir.**
 
+
+## 11. Mariane · orientación integrada y Erudito (2027-01-01)
+
+La RC1 conserva el modo de dos mesas de Mama Office y añade el seguimiento de forja por hitos observados. Mariane incorpora en sus consultas normales una orientación de contraste, incertidumbre y refuerzo documental: AlaWise y FOX se consultan sólo por disciplina y propósito, sin otra inferencia de anecdotario. El jugador puede abrir fichas reales de FOX Malapinta con procedencia y ensayar una corrección en laboratorio. Cuatro puntos de Erudito de autoevaluación por ficha distinguen comprensión, contraste, propuesta de corrección y verificación. No otorgan gemas ni acreditan competencias.
+
+Tras una recreación confirmada, el examen optativo entre jornadas ofrece cinco preguntas de fundamentos de la disciplina y contraste transversal, corregidas por clave determinista. Sin cronómetro ni sanción por omisión o error. El resultado local (0–5) orienta el repaso; los casos y las pruebas del juego permanecen independientes. El banco inicial no sustituye a una evaluación individual por dossier o a la revisión humana del tutor.
+
+Activación en Camelot: [instrucciones de Mariane y Erudito](Maria/out/2027-01-01-mariane-erudito/README.md). Compatible con las dos bases 3.1 RC1 (con o sin seguimiento de forja), una vez terminadas las partidas y consultas. Comprobaciones: npm test (85 pruebas), TypeScript y Vite. Los ensayos con modelos simulados no acreditan el funcionamiento en vivo de Excalibur.

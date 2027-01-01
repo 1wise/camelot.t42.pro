@@ -77,7 +77,7 @@ test('guarded recreation refuses an uncleared running VM and retains the manifes
  try{
   const req={sessionId:'sess-mama-vm',trainingProfile:'systems',engine:'guion_local',generateImage:false,advanceJourney:true,requireIdleVm:true,mamaWorldPreparation:valid};
   for(const route of ['/api/reinvent-scene-v3','/api/labyrinth-transition/forge']){
-   const res=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+acc.worldToken},body:JSON.stringify(req)});
+   const res:Response=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+acc.worldToken},body:JSON.stringify(req)});
    assert.equal(res.status,409);assert.match((await res.json() as any).error,/Cierra la VM/);
   }
   const reread=new UnifiedWorldStore({storageDir:path.join(tmp,'unified-worlds'),sealSecret:secret}).getRecord('sess-mama-vm');

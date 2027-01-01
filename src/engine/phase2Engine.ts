@@ -1,3 +1,4 @@
+import type {MarianeStudyCase} from '../types/marianeStudy';
 import { normalizeTrainingCommand } from './trainingCommandLexicon';
 import treeElReciboData from '../../trees/library/el-recibo-que-falta.json';
 import treeFloodRawData from '../story/trees/ntp-flood-embebido.tree.json';
@@ -214,6 +215,7 @@ export interface ModelRouteTransparency {
   respondingModel: string;
   fallbackUsed: boolean;
   paidApiCalled: boolean;
+  studyCases?: MarianeStudyCase[];
 }
 
 export interface TreeEvidenceSpec {
@@ -465,6 +467,7 @@ export interface MarianeStepIntervention {
   miniyoCounterSummary?: string;
   warning?: string;
   suggestedActions: MarianeSuggestedAction[];
+  studyCases?: MarianeStudyCase[];
   source: 'guion_local' | 'local_gemma';
 }
 

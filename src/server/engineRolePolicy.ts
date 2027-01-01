@@ -721,6 +721,7 @@ export interface MarianeConsultResponse {
   }>;
   alawiseRag?: { status: 'disabled' | 'unavailable' | 'empty' | 'retrieved'; corpusVersion: string | null; profile: string; profileVersion: string | null; fragments: number };
   foxRag?: import('./foxRagClient.ts').FoxRagReceipt;
+  studyCases?: import('../types/marianeStudy').MarianeStudyCase[];
   competingHypotheses: string[];
   nextVerificationCheck: string;
   unknowns: string[];
