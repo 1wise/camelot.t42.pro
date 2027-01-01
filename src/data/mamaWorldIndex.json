@@ -1,0 +1,1508 @@
+{
+  "schema": "t42-mama-world-index-v1",
+  "taxonomyVersion": "1.6.0",
+  "sourceSha256": {
+    "map": "dcfc224b00f3cdf61ca26dad920467b21f12e44e50e74f1e3d22859ab64ead35",
+    "taxonomy": "7d7310d5a6a7f0fc87fde1da918d7a5ba3d7f55b289ee6900a8c4aa7fa6cd95d"
+  },
+  "layout": {
+    "north": "datos",
+    "east": "sistemas",
+    "south": "monitorizacion",
+    "west": "analisis_riesgos"
+  },
+  "disciplines": [
+    {
+      "id": "datos",
+      "label": "Datos",
+      "complement": "monitorizacion"
+    },
+    {
+      "id": "sistemas",
+      "label": "Sistemas",
+      "complement": "analisis_riesgos"
+    },
+    {
+      "id": "monitorizacion",
+      "label": "Monitorización",
+      "complement": "datos"
+    },
+    {
+      "id": "analisis_riesgos",
+      "label": "Análisis de riesgos",
+      "complement": "sistemas"
+    }
+  ],
+  "branches": [
+    {
+      "id": "integridad-copia",
+      "label": "Integridad y comprobación de copias",
+      "discipline": "datos",
+      "layer": "fundamentos",
+      "obligation": "Verificar la integridad antes de confiar en una copia.",
+      "primaryTags": [
+        "checksum",
+        "ecc",
+        "integridad"
+      ],
+      "relatedTags": [
+        "cifrado",
+        "evidencia",
+        "respaldo",
+        "rsync",
+        "sistemas-archivos",
+        "trazabilidad"
+      ]
+    },
+    {
+      "id": "respaldo-datos",
+      "label": "Respaldo y recuperación",
+      "discipline": "datos",
+      "layer": "fundamentos",
+      "obligation": "Demostrar que la recuperación es posible con una prueba autorizada.",
+      "primaryTags": [
+        "respaldo",
+        "restauracion"
+      ],
+      "relatedTags": [
+        "continuidad",
+        "integridad",
+        "registros",
+        "rsync",
+        "sistemas-archivos"
+      ]
+    },
+    {
+      "id": "esquemas-datos",
+      "label": "Esquemas y cambios",
+      "discipline": "datos",
+      "layer": "fundamentos",
+      "obligation": "Documentar reglas y compatibilidad antes de modificar un esquema.",
+      "primaryTags": [
+        "bases-de-datos",
+        "esquemas-datos",
+        "particiones",
+        "volumenes"
+      ],
+      "relatedTags": [
+        "mariadb",
+        "mongodb",
+        "mysql",
+        "oracle",
+        "postgresql",
+        "sistemas-archivos"
+      ]
+    },
+    {
+      "id": "registro-cambios",
+      "label": "Registro de cambios",
+      "discipline": "datos",
+      "layer": "fundamentos",
+      "obligation": "Registrar qué cambió, cuándo y con qué evidencia.",
+      "primaryTags": [
+        "registros",
+        "trazabilidad"
+      ],
+      "relatedTags": [
+        "actualizaciones",
+        "auditd",
+        "configuracion",
+        "inventario",
+        "journald",
+        "retencion"
+      ]
+    },
+    {
+      "id": "fuentes-contraste",
+      "label": "Procedencia y contraste de fuentes",
+      "discipline": "datos",
+      "layer": "fundamentos",
+      "obligation": "Atribuir fuentes y explicitar discrepancias.",
+      "primaryTags": [
+        "evidencia",
+        "lectura-critica"
+      ],
+      "relatedTags": [
+        "cve",
+        "cvss",
+        "cwe",
+        "derechos",
+        "licencias",
+        "procedencia",
+        "referencia",
+        "trazabilidad"
+      ]
+    },
+    {
+      "id": "capacidad-datos",
+      "label": "Volumen y capacidad",
+      "discipline": "datos",
+      "layer": "fundamentos",
+      "obligation": "Medir volumen y límites sin ocultar incertidumbre.",
+      "primaryTags": [
+        "capacidad",
+        "io-almacenamiento",
+        "memoria-persistente",
+        "memoria-volatil",
+        "swap",
+        "vram"
+      ],
+      "relatedTags": [
+        "bases-de-datos",
+        "metricas",
+        "retencion",
+        "sistemas-archivos"
+      ]
+    },
+    {
+      "id": "hw-memoria-volatil",
+      "label": "Memoria volátil: DRAM, SRAM, caché, VRAM, swap",
+      "discipline": "datos",
+      "layer": "hardware",
+      "obligation": "Diferenciar capacidad instalada, disponible, residente y memoria virtual; explicar persistencia y pérdida de datos.",
+      "primaryTags": [
+        "memoria-volatil",
+        "swap",
+        "vram"
+      ],
+      "relatedTags": [
+        "capacidad",
+        "ecc",
+        "gpu"
+      ]
+    },
+    {
+      "id": "hw-memoria-persistente",
+      "label": "Memoria no volátil: ROM, EEPROM, flash, HDD, SSD, eMMC",
+      "discipline": "datos",
+      "layer": "hardware",
+      "obligation": "Distinguir retención, persistencia, desgaste y datos en reposo; no confundir ROM con almacenamiento reescribible.",
+      "primaryTags": [
+        "memoria-persistente",
+        "nvme",
+        "sata-sas"
+      ],
+      "relatedTags": [
+        "capacidad",
+        "integridad",
+        "sistemas-archivos"
+      ]
+    },
+    {
+      "id": "hw-particiones",
+      "label": "Particiones, sectores, GPT/MBR, volúmenes y montajes",
+      "discipline": "datos",
+      "layer": "hardware",
+      "obligation": "Administrar geometría lógica y física, alineación, particiones, LVM/RAID y sistemas de archivos con recuperación prevista.",
+      "primaryTags": [
+        "particiones",
+        "volumenes"
+      ],
+      "relatedTags": [
+        "nvme",
+        "respaldo",
+        "sata-sas",
+        "sistemas-archivos"
+      ]
+    },
+    {
+      "id": "hw-integridad-medios",
+      "label": "Integridad, ECC, checksum, errores de almacenamiento",
+      "discipline": "datos",
+      "layer": "hardware",
+      "obligation": "Diferenciar error físico, corrupción lógica y fallo de integridad; cotejar copias.",
+      "primaryTags": [
+        "checksum",
+        "ecc",
+        "edac",
+        "smart-disco"
+      ],
+      "relatedTags": [
+        "desgaste-medios",
+        "integridad",
+        "ras"
+      ]
+    },
+    {
+      "id": "hw-io-datos",
+      "label": "Flujo y rendimiento de datos: buses, colas, latencia, ancho de banda",
+      "discipline": "datos",
+      "layer": "hardware",
+      "obligation": "Medir el flujo y distinguir capacidad de almacenamiento de velocidad; documentar cuellos de botella.",
+      "primaryTags": [
+        "io-almacenamiento",
+        "nvme",
+        "pcie",
+        "sata-sas"
+      ],
+      "relatedTags": [
+        "capacidad",
+        "metricas",
+        "raid"
+      ]
+    },
+    {
+      "id": "hw-retencion",
+      "label": "Ciclo físico de datos, copias, recuperación, retirada y sanitización",
+      "discipline": "datos",
+      "layer": "hardware",
+      "obligation": "Planificar disponibilidad y retirada según medio y sensibilidad; comprobar restauración.",
+      "primaryTags": [
+        "desgaste-medios",
+        "sanitizacion-medios"
+      ],
+      "relatedTags": [
+        "memoria-persistente",
+        "privacidad",
+        "respaldo",
+        "restauracion",
+        "retencion"
+      ]
+    },
+    {
+      "id": "redundancia-servicio",
+      "label": "Redundancia de servicios",
+      "discipline": "sistemas",
+      "layer": "fundamentos",
+      "obligation": "Comprobar una conmutación segura y su retorno.",
+      "primaryTags": [
+        "raid",
+        "redundancia"
+      ],
+      "relatedTags": [
+        "continuidad",
+        "dependencia-critica",
+        "disponibilidad",
+        "kubernetes",
+        "ups",
+        "virtualizacion"
+      ]
+    },
+    {
+      "id": "arranque-configuracion",
+      "label": "Arranque y configuración",
+      "discipline": "sistemas",
+      "layer": "fundamentos",
+      "obligation": "Conservar una configuración reproducible y una vía de recuperación.",
+      "primaryTags": [
+        "acpi",
+        "arranque",
+        "configuracion",
+        "grub",
+        "uefi"
+      ],
+      "relatedTags": [
+        "firmware",
+        "kernel",
+        "microcodigo",
+        "systemd",
+        "tpm"
+      ]
+    },
+    {
+      "id": "dependencia-nodo",
+      "label": "Dependencias y nodos",
+      "discipline": "sistemas",
+      "layer": "fundamentos",
+      "obligation": "Identificar dependencias y probar las necesarias en entorno autorizado.",
+      "primaryTags": [
+        "dependencia-critica",
+        "dependencias"
+      ],
+      "relatedTags": [
+        "contenedores",
+        "firmware",
+        "inventario",
+        "kubernetes",
+        "paquetes",
+        "supply-chain",
+        "virtualizacion"
+      ]
+    },
+    {
+      "id": "actualizacion-sistema",
+      "label": "Actualización y compatibilidad",
+      "discipline": "sistemas",
+      "layer": "fundamentos",
+      "obligation": "Verificar compatibilidad y preparar restauración antes de actualizar.",
+      "primaryTags": [
+        "actualizaciones",
+        "gestion-parches",
+        "microcodigo",
+        "paquetes"
+      ],
+      "relatedTags": [
+        "configuracion",
+        "firmware",
+        "glibc",
+        "kernel",
+        "linux"
+      ]
+    },
+    {
+      "id": "control-acceso",
+      "label": "Permisos y control de acceso",
+      "discipline": "sistemas",
+      "layer": "fundamentos",
+      "obligation": "Respetar autorización y mínimo privilegio.",
+      "primaryTags": [
+        "acceso",
+        "autenticacion",
+        "control",
+        "identidad"
+      ],
+      "relatedTags": [
+        "certificados",
+        "directorio",
+        "openssh",
+        "pam",
+        "selinux",
+        "sudo"
+      ]
+    },
+    {
+      "id": "capacidad-sistema",
+      "label": "Recursos y capacidad",
+      "discipline": "sistemas",
+      "layer": "fundamentos",
+      "obligation": "Dimensionar y comprobar recursos con medidas reproducibles.",
+      "primaryTags": [
+        "capacidad",
+        "cpu",
+        "gpu",
+        "npu"
+      ],
+      "relatedTags": [
+        "contenedores",
+        "edge-ai",
+        "embedded",
+        "energia",
+        "hardware",
+        "memoria-volatil",
+        "metricas",
+        "virtualizacion"
+      ]
+    },
+    {
+      "id": "hw-arquitectura",
+      "label": "Arquitecturas CPU/SoC, x86-64, ARM, RISC-V; GPU/NPU",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Inventariar ISA, núcleos/hilos, aceleradores, memoria y compatibilidad de sistema y software.",
+      "primaryTags": [
+        "arm",
+        "cpu",
+        "gpu",
+        "npu",
+        "risc-v",
+        "soc",
+        "x86"
+      ],
+      "relatedTags": [
+        "edge-ai",
+        "embedded",
+        "silicio",
+        "vram"
+      ]
+    },
+    {
+      "id": "hw-placa",
+      "label": "Placa, chipset, DDR/ECC, NUMA y controladores",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Relacionar zócalos, canales de memoria, buses y controladores; reconocer compatibilidades.",
+      "primaryTags": [
+        "chipset",
+        "ecc",
+        "numa"
+      ],
+      "relatedTags": [
+        "cpu",
+        "firmware",
+        "memoria-volatil",
+        "soc"
+      ]
+    },
+    {
+      "id": "hw-arranque",
+      "label": "BIOS/UEFI, firmware, microcódigo, ACPI, TPM y cadena de arranque",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Explicar descubrimiento y arranque, distinguir configuración del firmware de SO; preparar recuperación.",
+      "primaryTags": [
+        "acpi",
+        "firmware",
+        "microcodigo",
+        "tpm",
+        "uefi"
+      ],
+      "relatedTags": [
+        "arranque",
+        "control",
+        "grub"
+      ]
+    },
+    {
+      "id": "hw-almacenamiento",
+      "label": "Discos, controladoras SATA/SAS/NVMe, RAID y reposición",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Dimensionar y configurar almacenamiento con respaldo, compatibilidad, disponibilidad y reversión.",
+      "primaryTags": [
+        "nvme",
+        "raid",
+        "sata-sas"
+      ],
+      "relatedTags": [
+        "desgaste-medios",
+        "memoria-persistente",
+        "redundancia",
+        "respaldo"
+      ]
+    },
+    {
+      "id": "hw-energia",
+      "label": "Alimentación, refrigeración, disipación, UPS, rack y entorno",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Dimensionar potencia y disipación según equipo y carga; planificar contingencia.",
+      "primaryTags": [
+        "energia",
+        "refrigeracion",
+        "ups"
+      ],
+      "relatedTags": [
+        "capacidad",
+        "disponibilidad",
+        "sensores"
+      ]
+    },
+    {
+      "id": "hw-perifericos",
+      "label": "PCIe, USB, NIC, interfaces, controladores, virtualización y embedded",
+      "discipline": "sistemas",
+      "layer": "hardware",
+      "obligation": "Comprobar compatibilidad y aislamiento entre dispositivo, driver, VM, host y periférico.",
+      "primaryTags": [
+        "embedded",
+        "nic",
+        "pcie",
+        "usb"
+      ],
+      "relatedTags": [
+        "edge-ai",
+        "io-almacenamiento",
+        "virtualizacion"
+      ]
+    },
+    {
+      "id": "metricas-umbral",
+      "label": "Métricas y umbrales",
+      "discipline": "monitorizacion",
+      "layer": "fundamentos",
+      "obligation": "Justificar una métrica y su umbral con datos.",
+      "primaryTags": [
+        "metricas",
+        "sensores"
+      ],
+      "relatedTags": [
+        "capacidad",
+        "observabilidad",
+        "prometheus"
+      ]
+    },
+    {
+      "id": "alertas-silencios",
+      "label": "Alertas y silencios",
+      "discipline": "monitorizacion",
+      "layer": "fundamentos",
+      "obligation": "No confundir ausencia de alerta con ausencia de problema.",
+      "primaryTags": [
+        "anomalias",
+        "observabilidad"
+      ],
+      "relatedTags": [
+        "alertas",
+        "disponibilidad",
+        "fail2ban",
+        "journald",
+        "prometheus",
+        "smart-disco"
+      ]
+    },
+    {
+      "id": "retencion-registros",
+      "label": "Retención de registros",
+      "discipline": "monitorizacion",
+      "layer": "fundamentos",
+      "obligation": "Acordar retención proporcional y acceso autorizado.",
+      "primaryTags": [
+        "registros",
+        "retencion"
+      ],
+      "relatedTags": [
+        "auditd",
+        "journald",
+        "privacidad",
+        "trazabilidad"
+      ]
+    },
+    {
+      "id": "disponibilidad-servicio",
+      "label": "Disponibilidad y comprobaciones",
+      "discipline": "monitorizacion",
+      "layer": "fundamentos",
+      "obligation": "Comprobar disponibilidad desde observaciones independientes.",
+      "primaryTags": [
+        "disponibilidad",
+        "redundancia"
+      ],
+      "relatedTags": [
+        "continuidad",
+        "denegacion-servicio",
+        "nic",
+        "red",
+        "wireguard"
+      ]
+    },
+    {
+      "id": "observabilidad-panel",
+      "label": "Observabilidad y paneles",
+      "discipline": "monitorizacion",
+      "layer": "fundamentos",
+      "obligation": "Relacionar cada indicador con una pregunta verificable.",
+      "primaryTags": [
+        "observabilidad",
+        "prometheus"
+      ],
+      "relatedTags": [
+        "journald",
+        "metricas",
+        "registros",
+        "sensores"
+      ]
+    },
+    {
+      "id": "anomalias-eventos",
+      "label": "Eventos y anomalías",
+      "discipline": "monitorizacion",
+      "layer": "fundamentos",
+      "obligation": "Contrastar la anomalía antes de atribuir una causa.",
+      "primaryTags": [
+        "anomalias",
+        "edac",
+        "ras"
+      ],
+      "relatedTags": [
+        "auditd",
+        "cwe",
+        "fail2ban",
+        "observabilidad",
+        "registros",
+        "sensores"
+      ]
+    },
+    {
+      "id": "hw-sensores",
+      "label": "Sensores físicos: temperatura, tensión, corriente, potencia, ventilación",
+      "discipline": "monitorizacion",
+      "layer": "hardware",
+      "obligation": "Identificar sensor y unidad; comparar límites del fabricante con realidad medida.",
+      "primaryTags": [
+        "energia",
+        "refrigeracion",
+        "sensores"
+      ],
+      "relatedTags": [
+        "bmc",
+        "metricas",
+        "ups"
+      ]
+    },
+    {
+      "id": "hw-ras-memoria",
+      "label": "Memoria y RAS: ECC, EDAC, errores corregibles e incorregibles",
+      "discipline": "monitorizacion",
+      "layer": "hardware",
+      "obligation": "Distinguir cobertura de detección de ausencia de errores; correlacionar tendencias.",
+      "primaryTags": [
+        "ecc",
+        "edac",
+        "ras"
+      ],
+      "relatedTags": [
+        "anomalias",
+        "memoria-volatil"
+      ]
+    },
+    {
+      "id": "hw-disco-salud",
+      "label": "Salud HDD/SSD/NVMe: SMART, errores, desgaste y temperatura",
+      "discipline": "monitorizacion",
+      "layer": "hardware",
+      "obligation": "Interpretar métricas según fabricante sin convertir una predicción en garantía.",
+      "primaryTags": [
+        "desgaste-medios",
+        "nvme",
+        "smart-disco"
+      ],
+      "relatedTags": [
+        "alertas",
+        "refrigeracion",
+        "sensores"
+      ]
+    },
+    {
+      "id": "hw-rendimiento",
+      "label": "CPU/GPU: carga, MHz, throttling, energía, VRAM",
+      "discipline": "monitorizacion",
+      "layer": "hardware",
+      "obligation": "Explicar limitación térmica o energética frente a carga, no solo uso porcentual.",
+      "primaryTags": [
+        "io-almacenamiento",
+        "throttling",
+        "vram"
+      ],
+      "relatedTags": [
+        "capacidad",
+        "cpu",
+        "energia",
+        "gpu",
+        "metricas"
+      ]
+    },
+    {
+      "id": "hw-buses-red",
+      "label": "Buses y enlaces: PCIe AER, NIC, retransmisiones y errores",
+      "discipline": "monitorizacion",
+      "layer": "hardware",
+      "obligation": "Medir pérdida/calidad de enlace e identificar el dispositivo; distinguir fallo de red de dispositivo.",
+      "primaryTags": [
+        "aer-pcie",
+        "nic",
+        "pcie"
+      ],
+      "relatedTags": [
+        "disponibilidad",
+        "red",
+        "wireguard"
+      ]
+    },
+    {
+      "id": "hw-baselines",
+      "label": "Estado del equipo: línea base, reinicios, BMC/UPS y mantenimiento",
+      "discipline": "monitorizacion",
+      "layer": "hardware",
+      "obligation": "Registrar estados nominales, variaciones, ventanas de mantenimiento y correlación de eventos.",
+      "primaryTags": [
+        "bmc",
+        "ups"
+      ],
+      "relatedTags": [
+        "mantenimiento",
+        "metricas",
+        "refrigeracion",
+        "registros",
+        "retencion"
+      ]
+    },
+    {
+      "id": "control-riesgo",
+      "label": "Controles de riesgo",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Justificar necesidad, alcance y eficacia del control.",
+      "primaryTags": [
+        "acceso",
+        "autenticacion",
+        "cifrado",
+        "control"
+      ],
+      "relatedTags": [
+        "certificados",
+        "confidencialidad",
+        "identidad",
+        "nftables",
+        "openssl",
+        "privacidad",
+        "selinux",
+        "wireguard"
+      ]
+    },
+    {
+      "id": "impacto",
+      "label": "Evaluación de impacto",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Distinguir impacto posible, observado y desconocido.",
+      "primaryTags": [
+        "confidencialidad",
+        "disponibilidad",
+        "evaluacion-impacto",
+        "integridad"
+      ],
+      "relatedTags": [
+        "cve",
+        "cvss",
+        "cwe",
+        "severidad-critica"
+      ]
+    },
+    {
+      "id": "dependencia-critica",
+      "label": "Dependencias críticas",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Identificar criterios de criticidad y alternativas.",
+      "primaryTags": [
+        "dependencia-critica",
+        "dependencias",
+        "supply-chain"
+      ],
+      "relatedTags": [
+        "firmware",
+        "inventario",
+        "kernel",
+        "proyecto-libre"
+      ]
+    },
+    {
+      "id": "continuidad-prueba",
+      "label": "Continuidad y pruebas",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Definir una prueba de continuidad y sus criterios de éxito.",
+      "primaryTags": [
+        "continuidad",
+        "redundancia",
+        "restauracion"
+      ],
+      "relatedTags": [
+        "disponibilidad",
+        "evidencia",
+        "respaldo"
+      ]
+    },
+    {
+      "id": "remediacion",
+      "label": "Mitigación y remediación",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Comparar alternativas, efectos y riesgo residual.",
+      "primaryTags": [
+        "actualizaciones",
+        "gestion-parches",
+        "remediacion"
+      ],
+      "relatedTags": [
+        "HNDL",
+        "PostQuantum",
+        "certbot",
+        "criptoagilidad",
+        "paquetes"
+      ]
+    },
+    {
+      "id": "priorizacion",
+      "label": "Priorización y riesgo residual",
+      "discipline": "analisis_riesgos",
+      "layer": "fundamentos",
+      "obligation": "Explicitar criterios de decisión e incertidumbres.",
+      "primaryTags": [
+        "evaluacion-impacto",
+        "priorizacion"
+      ],
+      "relatedTags": [
+        "HNDL",
+        "PostQuantum",
+        "cisa-kev",
+        "cvss",
+        "cwe",
+        "severidad-alta",
+        "severidad-critica"
+      ]
+    },
+    {
+      "id": "hw-confianza-firmware",
+      "label": "Firmware, microcódigo, cadena de confianza y recuperación",
+      "discipline": "analisis_riesgos",
+      "layer": "hardware",
+      "obligation": "Identificar componentes raíz de confianza, actualizaciones legítimas y recuperación documentada.",
+      "primaryTags": [
+        "firmware",
+        "microcodigo",
+        "tpm",
+        "uefi"
+      ],
+      "relatedTags": [
+        "control",
+        "supply-chain"
+      ]
+    },
+    {
+      "id": "hw-acceso-fisico",
+      "label": "Acceso físico, inventario, custodia y manipulación",
+      "discipline": "analisis_riesgos",
+      "layer": "hardware",
+      "obligation": "Modelar acceso autorizado, puertos, dispositivos y límites de confianza sin suponer atacante.",
+      "primaryTags": [
+        "acceso-fisico"
+      ],
+      "relatedTags": [
+        "acceso",
+        "control",
+        "hardware",
+        "inventario",
+        "privacidad"
+      ]
+    },
+    {
+      "id": "hw-aislamiento",
+      "label": "DMA/IOMMU, dispositivos externos, BMC y zonas de confianza",
+      "discipline": "analisis_riesgos",
+      "layer": "hardware",
+      "obligation": "Reconocer exposición y comprobar defensas configuradas, sin intentar eludirlas.",
+      "primaryTags": [
+        "bmc",
+        "iommu",
+        "usb"
+      ],
+      "relatedTags": [
+        "acceso",
+        "control",
+        "pcie",
+        "virtualizacion"
+      ]
+    },
+    {
+      "id": "hw-datos-riesgo",
+      "label": "Datos residuales, memoria, cifrado y retirada de medios",
+      "discipline": "analisis_riesgos",
+      "layer": "hardware",
+      "obligation": "Evaluar sensibilidad y políticas de reutilización/retirada; distinguir cifrado de borrado comprobado.",
+      "primaryTags": [
+        "memoria-persistente",
+        "memoria-volatil",
+        "sanitizacion-medios"
+      ],
+      "relatedTags": [
+        "cifrado",
+        "confidencialidad",
+        "privacidad",
+        "retencion"
+      ]
+    },
+    {
+      "id": "hw-procedencia",
+      "label": "Fabricantes, cadena de suministro, PSIRT, obsolescencia y boletines",
+      "discipline": "analisis_riesgos",
+      "layer": "hardware",
+      "obligation": "Cotejar versión exacta, componente afectado, parche y dependencia; separar anuncio de compromiso real.",
+      "primaryTags": [
+        "obsolescencia"
+      ],
+      "relatedTags": [
+        "amd",
+        "firmware",
+        "intel",
+        "inventario",
+        "nvidia",
+        "silicio",
+        "supply-chain",
+        "vendor"
+      ]
+    },
+    {
+      "id": "hw-resiliencia",
+      "label": "Disponibilidad física: degradación, calor, energía, fallos comunes",
+      "discipline": "analisis_riesgos",
+      "layer": "hardware",
+      "obligation": "Comparar continuidad, redundancia y recuperación con costes y exposición; definir límites seguros.",
+      "primaryTags": [
+        "desgaste-medios",
+        "energia",
+        "raid",
+        "refrigeracion",
+        "ups"
+      ],
+      "relatedTags": [
+        "continuidad",
+        "disponibilidad",
+        "redundancia",
+        "sensores"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "integridad-copia",
+      "to": "respaldo-datos",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "esquemas-datos",
+      "to": "hw-particiones",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "fuentes-contraste",
+      "to": "registro-cambios",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "fuentes-contraste",
+      "to": "impacto",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "fuentes-contraste",
+      "to": "hw-buses-red",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "capacidad-sistema",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "metricas-umbral",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "observabilidad-panel",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "hw-memoria-volatil",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "hw-io-datos",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "hw-sensores",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "capacidad-datos",
+      "to": "hw-rendimiento",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-memoria-volatil",
+      "to": "metricas-umbral",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-memoria-persistente",
+      "to": "integridad-copia",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-memoria-persistente",
+      "to": "retencion-registros",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-particiones",
+      "to": "observabilidad-panel",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-integridad-medios",
+      "to": "integridad-copia",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-io-datos",
+      "to": "metricas-umbral",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-retencion",
+      "to": "respaldo-datos",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-retencion",
+      "to": "retencion-registros",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "arranque-configuracion",
+      "to": "hw-arranque",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "arranque-configuracion",
+      "to": "hw-confianza-firmware",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "dependencia-nodo",
+      "to": "hw-placa",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "dependencia-nodo",
+      "to": "hw-aislamiento",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "actualizacion-sistema",
+      "to": "remediacion",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "actualizacion-sistema",
+      "to": "priorizacion",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "actualizacion-sistema",
+      "to": "hw-perifericos",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "actualizacion-sistema",
+      "to": "hw-procedencia",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "control-acceso",
+      "to": "hw-acceso-fisico",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "capacidad-sistema",
+      "to": "metricas-umbral",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "capacidad-sistema",
+      "to": "observabilidad-panel",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "capacidad-sistema",
+      "to": "hw-arquitectura",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "capacidad-sistema",
+      "to": "hw-energia",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "capacidad-sistema",
+      "to": "hw-datos-riesgo",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-arquitectura",
+      "to": "impacto",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-almacenamiento",
+      "to": "redundancia-servicio",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-energia",
+      "to": "impacto",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-perifericos",
+      "to": "remediacion",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "metricas-umbral",
+      "to": "observabilidad-panel",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "alertas-silencios",
+      "to": "hw-disco-salud",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "disponibilidad-servicio",
+      "to": "redundancia-servicio",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "disponibilidad-servicio",
+      "to": "hw-buses-red",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "anomalias-eventos",
+      "to": "hw-integridad-medios",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "anomalias-eventos",
+      "to": "hw-ras-memoria",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-sensores",
+      "to": "metricas-umbral",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-ras-memoria",
+      "to": "integridad-copia",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-disco-salud",
+      "to": "respaldo-datos",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "hw-rendimiento",
+      "to": "metricas-umbral",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-baselines",
+      "to": "retencion-registros",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-baselines",
+      "to": "registro-cambios",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "control-riesgo",
+      "to": "hw-arranque",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "control-riesgo",
+      "to": "hw-confianza-firmware",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "control-riesgo",
+      "to": "hw-acceso-fisico",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "impacto",
+      "to": "registro-cambios",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "dependencia-critica",
+      "to": "dependencia-nodo",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "dependencia-critica",
+      "to": "hw-placa",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "dependencia-critica",
+      "to": "hw-aislamiento",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "continuidad-prueba",
+      "to": "integridad-copia",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "continuidad-prueba",
+      "to": "respaldo-datos",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "continuidad-prueba",
+      "to": "redundancia-servicio",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "continuidad-prueba",
+      "to": "hw-almacenamiento",
+      "kind": "Disciplina complementaria"
+    },
+    {
+      "from": "continuidad-prueba",
+      "to": "disponibilidad-servicio",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "continuidad-prueba",
+      "to": "hw-resiliencia",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "priorizacion",
+      "to": "remediacion",
+      "kind": "Lectura transversal"
+    },
+    {
+      "from": "hw-datos-riesgo",
+      "to": "impacto",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-procedencia",
+      "to": "priorizacion",
+      "kind": "Fundamento asociado"
+    },
+    {
+      "from": "hw-resiliencia",
+      "to": "redundancia-servicio",
+      "kind": "Disciplina complementaria"
+    }
+  ],
+  "labels": {
+    "datos": "Datos",
+    "sistemas": "Sistemas",
+    "monitorizacion": "Monitorización",
+    "riesgos": "Análisis de riesgos",
+    "cert": "CERT / CSIRT",
+    "directorio": "Directorios",
+    "alertas": "Boletines y alertas",
+    "mantenimiento": "Mantenimiento",
+    "formacion": "Formación",
+    "linux": "Linux",
+    "silicio": "Silicio",
+    "firmware": "Firmware",
+    "x86": "x86",
+    "arm": "Arm",
+    "gpu": "GPU",
+    "csaf": "CSAF",
+    "rss": "RSS",
+    "api": "API",
+    "respaldo": "Copias de seguridad",
+    "integridad": "Integridad",
+    "continuidad": "Continuidad",
+    "configuracion": "Configuración",
+    "actualizaciones": "Actualizaciones",
+    "registros": "Registros",
+    "trazabilidad": "Trazabilidad",
+    "capacidad": "Capacidad",
+    "metricas": "Métricas",
+    "disponibilidad": "Disponibilidad",
+    "dependencias": "Dependencias",
+    "acceso": "Control de acceso",
+    "autenticacion": "Autenticación",
+    "control": "Controles y mitigaciones",
+    "bases-de-datos": "Bases de datos",
+    "inventario": "Inventario",
+    "criptografia": "Criptografía y TLS",
+    "red": "Redes",
+    "procedencia": "Procedencia y atribución",
+    "derechos": "Metadatos de derechos (no autorización)",
+    "canal": "Canal de publicación",
+    "cobertura": "Cobertura geográfica o sectorial",
+    "laguna": "Información documental pendiente",
+    "hipotesis": "Hipótesis didáctica (Atlas)",
+    "observado": "Publicación observada (no incidente local)",
+    "vendor": "Fabricante",
+    "proyecto-libre": "Proyecto de software libre",
+    "hardware": "Hardware y plataformas",
+    "oracle": "Oracle",
+    "mongodb": "MongoDB",
+    "postgresql": "PostgreSQL",
+    "kernel": "Kernel",
+    "debian": "Debian",
+    "redhat": "Red Hat",
+    "referencia": "Referencia bibliográfica o canal",
+    "PostQuantum": "PostQuantum",
+    "HNDL": "Harvest Now, Decrypt Later",
+    "confidencialidad": "Confidencialidad",
+    "criptoagilidad": "Criptoagilidad",
+    "derechos-digitales": "Derechos digitales",
+    "desarrollo-sostenible": "Desarrollo sostenible",
+    "gobernanza-digital": "Gobernanza digital",
+    "ia-responsable": "IA responsable",
+    "privacidad": "Privacidad",
+    "software-libre": "Software libre",
+    "licencias": "Licencias",
+    "infraestructura-publica-digital": "Infraestructura pública digital",
+    "ciencia": "Ciencia",
+    "multilingue": "Multilingüe",
+    "intel": "Intel",
+    "amd": "AMD",
+    "mysql": "MySQL",
+    "mariadb": "MariaDB",
+    "openssl": "OpenSSL",
+    "openssh": "OpenSSH",
+    "nginx": "Nginx",
+    "kubernetes": "Kubernetes",
+    "virtualizacion": "Virtualización",
+    "contenedores": "Contenedores",
+    "cve": "Identificadores CVE",
+    "gestion-parches": "Gestión de parches",
+    "denegacion-servicio": "Denegación de servicio (según publicación)",
+    "certificados": "Certificados digitales",
+    "supply-chain": "Cadena de suministro",
+    "identidad": "Identidad digital",
+    "cert-eu": "CERT-EU",
+    "cert-fr": "CERT-FR",
+    "cisa-kev": "CISA · Catálogo KEV",
+    "conjunto-datos": "Conjunto de datos",
+    "eff": "EFF",
+    "letsencrypt": "Let’s Encrypt",
+    "nvd": "NVD / NIST",
+    "fedora": "Fedora",
+    "alpine": "Alpine Linux",
+    "openeuler": "openEuler",
+    "altlinux": "ALT Linux",
+    "bosslinux": "BOSS GNU/Linux",
+    "cnnvd": "CNNVD",
+    "cert-in": "CERT-In",
+    "bdu": "FSTEC / BDU",
+    "nvidia": "NVIDIA",
+    "edge-ai": "Edge AI",
+    "embedded": "Sistemas empotrados",
+    "esquemas-datos": "Esquemas y modelos de datos",
+    "redundancia": "Redundancia",
+    "arranque": "Arranque y recuperación",
+    "retencion": "Retención documental y de registros",
+    "observabilidad": "Observabilidad",
+    "anomalias": "Detección de anomalías",
+    "evaluacion-impacto": "Evaluación de impacto",
+    "dependencia-critica": "Dependencias críticas",
+    "remediacion": "Remediación verificable",
+    "priorizacion": "Priorización y triaje",
+    "cvss": "CVSS · puntuación de la fuente",
+    "cwe": "CWE · categoría documentada",
+    "severidad-critica": "Severidad crítica (publicada)",
+    "severidad-alta": "Severidad alta (publicada)",
+    "severidad-media": "Severidad media (publicada)",
+    "severidad-baja": "Severidad baja (publicada)",
+    "systemd": "systemd",
+    "journald": "journald",
+    "rsync": "rsync",
+    "grub": "GRUB",
+    "glibc": "glibc",
+    "sudo": "sudo",
+    "fail2ban": "Fail2Ban",
+    "auditd": "auditd",
+    "prometheus": "Prometheus",
+    "cron": "cron y temporizadores",
+    "selinux": "SELinux",
+    "nftables": "nftables",
+    "pam": "PAM",
+    "certbot": "Certbot",
+    "wireguard": "WireGuard",
+    "cifrado": "Cifrado",
+    "sistemas-archivos": "Sistemas de archivos",
+    "paquetes": "Paquetes y versiones",
+    "archivo-historico": "Archivo histórico",
+    "lectura-critica": "Lectura crítica y contraste",
+    "evidencia": "Evidencia verificable",
+    "restauracion": "Prueba de restauración",
+    "severidad-ninguna": "Severidad ninguna (publicada)",
+    "memoria-volatil": "Memoria volátil",
+    "memoria-persistente": "Memoria persistente",
+    "vram": "Memoria de vídeo (VRAM)",
+    "swap": "Paginación / swap",
+    "particiones": "Particiones y tablas",
+    "volumenes": "Volúmenes y montajes",
+    "ecc": "ECC e integridad de memoria",
+    "checksum": "Sumas de comprobación",
+    "io-almacenamiento": "E/S y colas de almacenamiento",
+    "sanitizacion-medios": "Sanitización de medios",
+    "cpu": "CPU y procesadores",
+    "soc": "Sistemas en chip",
+    "risc-v": "Arquitectura RISC-V",
+    "npu": "Aceleradores NPU",
+    "numa": "Memoria NUMA",
+    "chipset": "Chipset y controladoras",
+    "uefi": "BIOS / UEFI",
+    "microcodigo": "Microcódigo",
+    "tpm": "Trusted Platform Module",
+    "acpi": "ACPI",
+    "nvme": "NVMe",
+    "sata-sas": "SATA / SAS",
+    "raid": "RAID",
+    "energia": "Potencia y alimentación",
+    "refrigeracion": "Refrigeración y temperatura",
+    "pcie": "PCI Express",
+    "usb": "USB",
+    "nic": "Interfaz física de red",
+    "sensores": "Sensores y telemetría física",
+    "ras": "RAS de hardware",
+    "edac": "EDAC",
+    "smart-disco": "SMART de almacenamiento",
+    "desgaste-medios": "Desgaste de almacenamiento",
+    "throttling": "Reducción térmica de rendimiento",
+    "aer-pcie": "PCIe AER",
+    "bmc": "Gestión BMC",
+    "iommu": "IOMMU / DMA",
+    "acceso-fisico": "Acceso y custodia física",
+    "obsolescencia": "Obsolescencia y soporte de hardware",
+    "ups": "SAI / UPS"
+  },
+  "facetOnly": [
+    "alertas",
+    "amd",
+    "api",
+    "archivo-historico",
+    "bdu",
+    "bosslinux",
+    "canal",
+    "cert",
+    "cert-eu",
+    "cert-fr",
+    "cert-in",
+    "cisa-kev",
+    "cnnvd",
+    "cobertura",
+    "conjunto-datos",
+    "csaf",
+    "cve",
+    "cvss",
+    "cwe",
+    "datos",
+    "derechos",
+    "directorio",
+    "eff",
+    "formacion",
+    "hipotesis",
+    "intel",
+    "laguna",
+    "letsencrypt",
+    "licencias",
+    "mariadb",
+    "mongodb",
+    "monitorizacion",
+    "mysql",
+    "nvd",
+    "nvidia",
+    "observado",
+    "oracle",
+    "postgresql",
+    "procedencia",
+    "proyecto-libre",
+    "redhat",
+    "referencia",
+    "riesgos",
+    "rss",
+    "severidad-alta",
+    "severidad-baja",
+    "severidad-critica",
+    "severidad-media",
+    "severidad-ninguna",
+    "sistemas",
+    "vendor"
+  ]
+}

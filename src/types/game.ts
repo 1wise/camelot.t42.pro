@@ -1,3 +1,4 @@
+import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
 export type GameMode = 'INTRO' | 'EXPLORING' | 'CONFRONTATION' | 'VICTORY' | 'DEFEAT';
 
 export type ActiveView =
@@ -617,6 +618,8 @@ export interface GameState {
   reinventedScene: ReinventedSceneRecord | null;
   /** Última escena por disciplina: la pestaña no destruye texto ni imagen. */
   scenesByProfile?: Partial<Record<TrainingProfileId, ReinventedSceneRecord>>;
+  /** Optional curriculum projection, no private teacher notes. */
+  mamaWorldPreparation?: MamaWorldIntent;
   /** Contenido real recreado por los 3 motores para la Pasarela, el Laberinto (/subroot) y las Pruebas */
   recreatedWorld: RecreatedWorldContent | null;
   /** Contador de escenas reinventadas e imágenes generadas en esta partida */

@@ -1,3 +1,6 @@
+import {MamaWorldPreparationPanel} from './MamaWorldPreparationPanel';
+import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
+import type { PlayerProfileAxes, TrainingProfileId } from '../types/game';
 import React, {useRef,useState} from 'react';
 import {BookOpen,Compass,Download,ExternalLink,FileJson,GraduationCap,Trash2} from 'lucide-react';
 import {mamaOfficeLinks,parseMamaStudentCycle,type MamaStudentCycle} from '../engine/mamaLearningCycle';
@@ -6,7 +9,7 @@ const button='inline-flex items-center gap-2 rounded-lg border border-[#C9B99B] 
 const box='rounded-xl border border-[#DDD3C0] bg-[#FCFAF5] p-4';
 const body='mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800';
 
-export function MamaCatedraTab(){
+export function MamaCatedraTab({preparation,axes,profile,onApplyPreparation}:{preparation?:MamaWorldIntent;axes?:PlayerProfileAxes;profile?:TrainingProfileId;onApplyPreparation?:(intent:MamaWorldIntent)=>void} = {}){
  const links=mamaOfficeLinks(typeof window==='undefined'?undefined:window.location.origin);
  const input=useRef<HTMLInputElement>(null);
  const [cycle,setCycle]=useState<MamaStudentCycle|null>(null);
@@ -28,6 +31,7 @@ export function MamaCatedraTab(){
    </div>
    <p className="mt-3 text-xs leading-relaxed text-stone-600">El despacho online se abre en otra pestaña: no recibe la sesión, el expediente activo, las notas ni las claves del juego. La descarga funciona sin red ni modelo.</p>
   </section>
+  <MamaWorldPreparationPanel current={preparation} axes={axes} profile={profile} onApply={onApplyPreparation}/>
   <section className={box}>
     <h3 className="flex items-center gap-2 font-serif text-lg font-bold"><BookOpen className="h-4 w-4"/> Lectura de un ciclo docente</h3>
     <p className={body}>Importa el JSON de alumnado generado en Mama Ask-Jeeves. Puedes consultar sus preguntas, casos y lecturas sin salir del despacho del juego. No se modifican el estado de la partida, la autoridad de evidencias ni el registro Go.</p>

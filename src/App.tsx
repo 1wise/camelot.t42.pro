@@ -1,3 +1,4 @@
+import { parseMamaWorldIntent, freeWorldIntent } from './engine/mamaWorldPreparation';
 import { sceneForProfile, selectSceneProfile, rememberScene, sceneStorageProjection } from './engine/sceneMemory';
 import { normalizeTrainingCommand } from './engine/trainingCommandLexicon';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -100,6 +101,7 @@ async function postJsonSafe<T>(
   url: string,
   payload: unknown,
   extraHeaders?: Record<string, string>,
+  retryOnNetwork = true,
 ): Promise<{ ok: boolean; status: number; data: T | null; rawError: string | null }> {
   const attempt = async () => {
     const res = await fetch(url, {
@@ -140,6 +142,7 @@ async function postJsonSafe<T>(
   try {
     return await attempt();
   } catch (err) {
+    if(!retryOnNetwork) return {ok:false,status:0,data:null,rawError:'No se confirmó la respuesta del servidor. Comprueba el estado antes de reintentar.'};
     // Reintento breve ante corte momentáneo de conexión (p. ej. reinicio del servidor)
     await new Promise((r) => setTimeout(r, 900));
     try {
@@ -203,6 +206,7 @@ function createInitialState(): GameState {
     phase1Hesitations: createInitialPhase1Hesitations(),
     reinventedScene: null,
     scenesByProfile: {},
+    mamaWorldPreparation: freeWorldIntent(),
     recreatedWorld: null,
     reinventedScenesCount: 0,
     generatedImagesCount: 0,
@@ -348,6 +352,7 @@ function loadSavedState(): { state: GameState; exists: boolean } {
         ...selectSceneProfile({ trainingProfile: parsed.trainingProfile ?? fresh.trainingProfile,
           reinventedScene: parsed.reinventedScene ?? null, scenesByProfile: parsed.scenesByProfile },
           parsed.trainingProfile === 'data' || parsed.trainingProfile === 'systems' || parsed.trainingProfile === 'monitor' || parsed.trainingProfile === 'penetration' ? parsed.trainingProfile : fresh.trainingProfile),
+        mamaWorldPreparation: (()=>{try{return parseMamaWorldIntent(parsed.mamaWorldPreparation)}catch{return freeWorldIntent()}})(),
         recreatedWorld: parsed.recreatedWorld ?? null,
         reinventedScenesCount: Number(parsed.reinventedScenesCount) || 0,
         generatedImagesCount: Number(parsed.generatedImagesCount) || 0,
@@ -461,6 +466,14 @@ export function App() {
   const [isRewritingBook, setIsRewritingBook] = useState(false);
   const [isReinventingScene, setIsReinventingScene] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [reforgeDialog, setReforgeDialog] = useState<{status:'running'|'completed'|'failed';elapsedSec:number;error:string|null}|null>(null);
+  const reforgeBusyRef=useRef(false);
+  useEffect(()=>{
+    if(reforgeDialog?.status!=='running')return;
+    const t=window.setInterval(()=>setReforgeDialog(prev=>prev?.status==='running'?{...prev,elapsedSec:prev.elapsedSec+1}:prev),1000);
+    return ()=>window.clearInterval(t);
+  },[reforgeDialog?.status]);
+
   const [sceneImageError, setSceneImageError] = useState<string | null>(null);
   const [foxError, setFoxError] = useState<string | null>(null);
   const [serverHasGemini, setServerHasGemini] = useState(false);
@@ -1430,6 +1443,7 @@ export function App() {
           labyrinthScriptForged: true,
         },
         ...rememberScene(prev, record),
+        mamaWorldPreparation: reusedExisting ? prev.mamaWorldPreparation : freeWorldIntent(),
         recreatedWorld: resPayload.recreatedWorld ?? prev.recreatedWorld,
         reinventedScenesCount: reusedExisting ? prev.reinventedScenesCount : prev.reinventedScenesCount + 1,
         round42: prev.round42.preliminaryCompleted
@@ -1508,6 +1522,7 @@ export function App() {
           sessionId: state.sessionId,
           teamId: activeSquad?.teamId,
           trainingProfile: state.trainingProfile,
+          mamaWorldPreparation: state.mamaWorldPreparation,
           engine: engineRequested,
           cwd: '/subroot',
           dayNumber: state.expedition.dayNumber,
@@ -2103,6 +2118,9 @@ export function App() {
     playerNote?: string,
     generateImage = true,
   ) => {
+    if(reforgeBusyRef.current || transitionForge.open || isGeneratingImage)return;
+    reforgeBusyRef.current=true;
+    setReforgeDialog({status:'running',elapsedSec:0,error:null});
     setIsReinventingScene(true);
     setFoxError(null);
     setSceneImageError(null);
@@ -2147,11 +2165,13 @@ export function App() {
           sessionId: state.sessionId,
           teamId: activeSquad?.teamId,
           trainingProfile: state.trainingProfile,
+          mamaWorldPreparation: state.mamaWorldPreparation,
           engine: engineRequested,
           cwd: state.cwd,
           dayNumber: state.expedition.dayNumber,
           rewriteCount: state.livingBook.rewriteCount,
           advanceJourney: true,
+          requireIdleVm: true,
           lastAction: lastEntry?.action || `exploración en ${state.cwd}`,
           playerNote: playerNote?.trim() || '',
           generateImage: false,
@@ -2166,6 +2186,7 @@ export function App() {
           },
         },
         activeToken ? { Authorization: `Bearer ${activeToken}` } : undefined,
+        false, // no repeated mutation on ambiguous network failure
       );
 
       const data = result.data;
@@ -2174,11 +2195,9 @@ export function App() {
         setInMemoryWorldToken(data.worldToken);
       }
       if (!result.ok || !data?.marianeStory) {
-        setFoxError(
-          data?.error ||
-            result.rawError ||
-            'No se pudo reinventar la escena con este motor. Prueba otro modelo local de Excalibur o Guion local.',
-        );
+        const error = data?.error || result.rawError || 'No se confirmó la recreación. Comprueba el estado antes de reintentar.';
+        setFoxError(error);
+        setReforgeDialog(prev=>prev?{...prev,status:'failed',error}:prev);
         playTone('error', state.soundEnabled);
         return;
       }
@@ -2218,6 +2237,7 @@ export function App() {
       setState((prev) => prev.sessionId !== state.sessionId ? prev : ({
         ...prev,
         ...rememberScene(prev, record),
+        mamaWorldPreparation: freeWorldIntent(),
         recreatedWorld: data.recreatedWorld ?? prev.recreatedWorld,
         reinventedScenesCount: prev.reinventedScenesCount + 1,
         terminalLines: [
@@ -2241,8 +2261,15 @@ export function App() {
           tokensUsed: totalTokens,
         }),
       }));
+      setReforgeDialog(prev=>prev?{...prev,status:'completed'}:prev);
       playTone('portal', state.soundEnabled);
+    } catch {
+      const error='No se confirmó la respuesta del servidor. Revisa el estado de la partida antes de reintentar.';
+      setFoxError(error);
+      setReforgeDialog(prev=>prev?{...prev,status:'failed',error}:prev);
+      return;
     } finally {
+      reforgeBusyRef.current=false;
       setIsReinventingScene(false);
     }
 
@@ -2958,6 +2985,27 @@ export function App() {
     />
   );
 
+  const reforgeOverlayNode = reforgeDialog && (
+    <LabyrinthTransitionOverlay
+      open variant="recreate" indeterminate
+      status={reforgeDialog.status}
+      stage={reforgeDialog.status==='running'?'Preparando una nueva escena con Puck y Miniyo.v2':reforgeDialog.status==='completed'?'Expediente confirmado por el servidor':'Resultado no confirmado'}
+      progressPct={reforgeDialog.status==='completed'?100:0}
+      elapsedSec={reforgeDialog.elapsedSec}
+      engineMode={state.foxCompanion.engine}
+      engineStates={{puck:reforgeDialog.status==='completed'?'done':'pending',miniyo:reforgeDialog.status==='completed'?'done':'pending',mariane:'standby',image:'standby'}}
+      stagesLog={[]}
+      bookSummary={{bookTitle:state.foxAccess.fullBook?.bookTitle,bookKey:state.foxAccess.bookKeyGrouped,bookChars:0,chaptersCount:0,teamMembers:[],extraDataKeys:[]}}
+      travelerAlias={state.foxAccess.travelerAlias || state.helpProfile.alias || 'Viajero'}
+      trainingProfileLabel={TRAINING_PROFILES[state.trainingProfile].label}
+      error={reforgeDialog.error}
+      onRetryWithEngine={()=>{}}
+      onEnterWithoutReforge={()=>{}}
+      onCancel={()=>{if(reforgeDialog.status!=='running')setReforgeDialog(null)}}
+    />
+  );
+  const gamePaused=transitionForge.open || Boolean(reforgeDialog);
+
   const handleAttachSquad = (squad: ActiveSquadSelection) => {
     setActiveSquad(squad);
     setEiGoLaunchConfig((prev) => ({
@@ -3006,6 +3054,7 @@ export function App() {
   if (state.mode === 'INTRO') {
     return (
       <>
+        <div inert={gamePaused}>
         <IntroScreen
           state={state}
           hasSavedSession={savedExists}
@@ -3080,7 +3129,8 @@ export function App() {
           }}
           onResetGame={handleResetGame}
         />
-        {transitionOverlayNode}
+        </div>
+        {transitionOverlayNode}{reforgeOverlayNode}
       </>
     );
   }
@@ -3138,7 +3188,8 @@ export function App() {
   const headerDelirium = assessDeliriumState(state);
 
   return (
-    <div
+    <>
+    <div inert={gamePaused}
       className={`flex min-h-screen flex-col text-[#f3eddc] transition-colors duration-500 ${
         headerDelirium.level >= 3 ? 'bg-[#170f1d]' : 'bg-[#141914]'
       }`}
@@ -3493,6 +3544,7 @@ export function App() {
             initialBranch={eiGoLaunchConfig.branch}
             initialTreeId={eiGoLaunchConfig.treeId}
             mamaCentralTrigger={mamaCentralTrigger}
+            onApplyMamaPreparation={(intent)=>setState(prev=>({...prev,mamaWorldPreparation:intent}))}
             onOpenEquipos={() => handleNavSelect('equipos')}
             labState={state}
             onRunLabCommand={handleRunCommand}
@@ -3685,8 +3737,9 @@ export function App() {
           </div>
         </div>
       </footer>
-      {transitionOverlayNode}
     </div>
+    {transitionOverlayNode}{reforgeOverlayNode}
+    </>
   );
 }
 

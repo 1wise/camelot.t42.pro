@@ -20,6 +20,6 @@ test('no session identifier or external state is added to links',()=>{
 test('integration preserves previous modal tabs and autonomous CSP',()=>{
  const s=readFileSync(new URL('../src/components/MamaCentralModal.tsx',import.meta.url),'utf8');
  for(const t of ['central','editor','tomo1','top144','catedra'])assert.match(s,new RegExp("tab === '"+t+"'"));
- assert.match(s,/\{tab === 'catedra' && <MamaCatedraTab \/>\}/);
+ assert.match(s,/\{tab === 'catedra' && <MamaCatedraTab preparation=\{preparation\} axes=\{playerAxes\} profile=\{trainingProfile\} onApplyPreparation=\{onApplyPreparation\} \/>\}/);
  const html=readFileSync(new URL('../public/mama-catedra-offline.html',import.meta.url),'utf8');assert.match(html,/connect-src 'none'/);assert.match(html,/05 · Mama Ask-Jeeves/);
 });

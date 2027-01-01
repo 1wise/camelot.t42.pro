@@ -1,3 +1,4 @@
+import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -68,6 +69,8 @@ interface MamaCentralModalProps {
   playerAxes?: PlayerProfileAxes;
   trainingProfile?: TrainingProfileId;
   recordedPuckChoices?: PuckTrainingChoiceRecord[];
+  preparation?: MamaWorldIntent;
+  onApplyPreparation?: (intent:MamaWorldIntent)=>void;
   onOpenTreeInConsole: (
     tree: StoryTreeSpec,
     recommendedBoardSize?: GoBoardSize,
@@ -109,6 +112,8 @@ export const MamaCentralModal: React.FC<MamaCentralModalProps> = ({
   playerAxes,
   trainingProfile,
   recordedPuckChoices = [],
+  preparation,
+  onApplyPreparation,
   onOpenTreeInConsole,
 }) => {
   const initialStore = useMemo(() => loadCentralesFromStorage(), []);
@@ -1291,7 +1296,7 @@ export const MamaCentralModal: React.FC<MamaCentralModalProps> = ({
             </div>
           )}
 
-          {tab === 'catedra' && <MamaCatedraTab />}
+          {tab === 'catedra' && <MamaCatedraTab preparation={preparation} axes={playerAxes} profile={trainingProfile} onApplyPreparation={onApplyPreparation} />}
           {/* TAB 4: MATRIZ 144×144 · ÁRBOL FORMATIVO DIRIGIDO DE PUCK */}
           {tab === 'top144' && (
             <FoxTop144PuckTab

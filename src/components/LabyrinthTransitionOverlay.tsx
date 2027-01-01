@@ -28,6 +28,8 @@ export interface LabyrinthTransitionBookSummary {
 
 export interface LabyrinthTransitionOverlayProps {
   open: boolean;
+  variant?: 'transition' | 'recreate';
+  indeterminate?: boolean;
   status: 'running' | 'completed' | 'failed';
   stage: string;
   progressPct: number;
@@ -58,6 +60,8 @@ function formatElapsed(sec: number): string {
 
 export function LabyrinthTransitionOverlay({
   open,
+  variant = 'transition',
+  indeterminate = false,
   status,
   stage,
   progressPct,
@@ -138,7 +142,7 @@ export function LabyrinthTransitionOverlay({
         <div className="flex items-center justify-between gap-3 border-b border-[#343c30] bg-[#182017] px-5 py-3.5">
           <div className="flex items-center gap-2 font-terminal text-xs text-[#e1be7a]">
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Transición Pasarela iPXE → /subroot · Contrato T42 v3</span>
+            <span>{variant === 'recreate' ? 'Mama Office · Forja de nueva escena' : 'Transición Pasarela iPXE → /subroot · Contrato T42 v3'}</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 font-terminal text-xs text-[#c6c8b6] tabular-nums">
@@ -168,12 +172,12 @@ export function LabyrinthTransitionOverlay({
               {status === 'failed'
                 ? 'No se pudo completar la forja con este motor'
                 : status === 'completed'
-                  ? 'Expediente sellado · Abriendo /subroot'
+                  ? (variant === 'recreate' ? 'Expediente recreado · Partida lista' : 'Expediente sellado · Abriendo /subroot')
                   : 'Puck forjando el expediente único para esta jornada'}
             </h2>
             <p className="text-xs leading-relaxed text-[#c6c8b6]">
               {status === 'failed'
-                ? 'Puedes reintentar con Puck (:17005) y Miniyo.v2 (:17003) o sellar ahora mismo el expediente en modo Guion local sin perder tu progreso.'
+                ? (variant === 'recreate' ? 'La recreación no se confirmó. Revisa el mensaje antes de reintentar.' : 'Puedes reintentar con Puck (:17005) y Miniyo.v2 (:17003) o sellar ahora mismo el expediente en modo Guion local sin perder tu progreso.')
                 : 'El servidor prepara una entrada ficticia mínima del perfil y la jornada para Puck (autor) y Miniyo.v2 (laberinto), manteniendo a Mariane en espera bajo consulta. Si el mundo ya está sellado, se reutiliza sin volver a invocar motores.'}
             </p>
           </div>
@@ -182,7 +186,7 @@ export function LabyrinthTransitionOverlay({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-medium text-[#f3eddc]">{stage}</span>
-              <span className="font-terminal text-[#e1be7a] tabular-nums">{Math.min(100, Math.round(progressPct))}%</span>
+              <span className="font-terminal text-[#e1be7a] tabular-nums">{indeterminate && status==='running' ? 'En curso' : indeterminate && status==='failed' ? 'Sin confirmar' : Math.min(100, Math.round(progressPct))+'%'}</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-[#242c22]">
               <div
@@ -193,7 +197,7 @@ export function LabyrinthTransitionOverlay({
                       ? 'bg-[#52B788]'
                       : 'bg-[#e1be7a]'
                 }`}
-                style={{ width: `${Math.max(5, Math.min(100, progressPct))}%` }}
+                style={{ width: indeterminate && status==='running' ? '100%' : `${Math.max(5, Math.min(100, progressPct))}%`, opacity: indeterminate && status==='running' ? 0.5 : 1 }}
               />
             </div>
           </div>
@@ -292,7 +296,9 @@ export function LabyrinthTransitionOverlay({
 
           {/* Action Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#343c30] pt-4">
-            {status === 'failed' ? (
+            {status === 'failed' && variant === 'recreate' ? (
+              <button type="button" onClick={onCancel} className="rounded-lg border border-[#454d40] px-4 py-2 text-xs">Cerrar y revisar</button>
+            ) : status === 'failed' ? (
               <>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
@@ -322,29 +328,7 @@ export function LabyrinthTransitionOverlay({
                 </button>
               </>
             ) : status === 'running' ? (
-              <>
-                <p className="text-[11px] text-[#9aa8a0]">
-                  Puedes dejar esta ventana abierta el tiempo que necesite tu servidor Excalibur.
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {engineMode !== 'guion_local' && (
-                    <button
-                      type="button"
-                      onClick={() => onRetryWithEngine('guion_local')}
-                      className="font-terminal text-[11px] text-[#e1be7a] hover:underline"
-                    >
-                      Cambiar a Guion local (inmediato)
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onEnterWithoutReforge}
-                    className="font-terminal text-[11px] text-[#9aa8a0] hover:text-[#f3eddc]"
-                  >
-                    Omitir y entrar
-                  </button>
-                </div>
-              </>
+              <p className="text-xs text-[#a7dca4]">Partida suspendida mientras se forja. El tiempo de cómputo no consume horas de juego. Espera la confirmación del servidor.</p>
             ) : (
               <div className="flex w-full items-center justify-end">
                 <button
@@ -352,7 +336,7 @@ export function LabyrinthTransitionOverlay({
                   onClick={onCancel}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#52B788] px-4 py-1.5 text-xs font-semibold text-[#0B120E]"
                 >
-                  Entrar en /subroot
+                  {variant === 'recreate' ? 'Continuar partida' : 'Entrar en /subroot'}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>

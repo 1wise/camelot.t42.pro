@@ -1,3 +1,4 @@
+import { parseMamaWorldIntent, buildMamaWorldObjective, mamaPracticeQuestion } from './src/engine/mamaWorldPreparation.ts';
 import { scenePrompt, sceneBackdrop, imageDataUrl } from './src/server/sceneVisuals.ts';
 import { isNarrativeTemplate, selectAcademicReading, academicReading } from "./src/server/academicReading.js";
 import 'dotenv/config';
@@ -1101,6 +1102,11 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       return;
     }
     let worldRecord = await syncUnifiedWorldVmStoppedIfIdle(sessionId, teamId) ?? verified.record;
+    if (activeGuardedRecreations.has(worldRecord.worldId) || activeVmReservations.has(worldRecord.worldId)) {
+      res.status(409).json({ok:false,reason:'world_forging',error:'La forja está en curso; espera antes de abrir la VM.'});
+      return;
+    }
+
     if (!worldRecord.recreatedWorld || !worldRecord.puckWorldPlan ||
         worldRecord.puckWorldPlan.worldId !== worldRecord.worldId ||
         worldRecord.puckWorldPlan.expedienteId !== worldRecord.expedienteId) {
@@ -1112,6 +1118,9 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       return;
     }
 
+    const reservationWorldId=worldRecord.worldId;
+    activeVmReservations.add(reservationWorldId);
+    try {
     const reserveRes = await lifecycleAuthority.reserveSlot({
       vmId,
       sessionId,
@@ -1195,6 +1204,9 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       manifestSchema: SUBROOT_MANIFEST_SCHEMA,
       world: unifiedWorldStore.toPublicView(worldRecord, sessionId),
     });
+    } finally {
+      activeVmReservations.delete(reservationWorldId);
+    }
   });
 
   app.post('/api/camelot/ssh-release', async (req, res) => {
@@ -6317,6 +6329,8 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     generateImage?: boolean;
     transitionMode?: boolean;
     advanceJourney?: boolean;
+    mamaWorldPreparation?: unknown;
+    requireIdleVm?: boolean;
     reuseIfSealed?: boolean;
     foxBook?: FoxBookRequestInput;
     profileAxes?: Record<string, number>;
@@ -6341,6 +6355,9 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     engineStatus?: 'pending' | 'running' | 'done' | 'fallback' | 'standby';
   }
 
+  const activeGuardedRecreations = new Set<string>();
+  const activeVmReservations = new Set<string>();
+
   async function executeReinventSceneV3(
     body: ReinventSceneV3RequestBody,
     opts?: {
@@ -6352,10 +6369,16 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
     | { ok: true; payload: Record<string, unknown> }
     | { ok: false; status: number; error: string; canSwitchToLocal: boolean }
   > {
+    let acquiredForgeLock: string | null = null;
     try {
       const forgeStartedAt = Date.now();
       const profileId = resolveTrainingProfile(body.trainingProfile);
       const profile = SERVER_TRAINING_PROFILES[profileId];
+      let preparation;
+      try { preparation = parseMamaWorldIntent(body.mamaWorldPreparation); }
+      catch { return {ok:false,status:400,error:'Orientación Mama Office no válida para la taxonomía activa.',canSwitchToLocal:false}; }
+      const mamaObjective = buildMamaWorldObjective(preparation, profileId);
+
       const engine = body.engine || 'gemma_local';
       const cwd = (body.cwd || '/subroot').slice(0, 100);
       const dayNumber = Math.max(1, Number(body.dayNumber) || 1);
@@ -6369,7 +6392,6 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       const foxDigest = formatCompactFoxBookDigest(hydratedFoxBook);
       const puckFoxRichContext = buildRichFoxBookContext(hydratedFoxBook, 2400);
       const miniyoFoxRichContext = buildRichFoxBookContext(hydratedFoxBook, 950);
-      const axesDigest = formatCompactAxesDigest(body.profileAxes);
       const hesitationDigest = (body.phase1Hesitations?.compactDigest || 'sin_vacilaciones_registradas_aun').slice(0, 260);
       const hesitationSignals = Math.max(0, Number(body.phase1Hesitations?.totalSignals) || 0);
       const travelerAlias = (hydratedFoxBook.travelerAlias || 'viajero').trim().slice(0, 40) || 'viajero';
@@ -6402,7 +6424,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
 
       const rawSessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
       const rawTeamId = typeof body.teamId === 'string' && body.teamId.trim() ? body.teamId.trim().slice(0, 64) : undefined;
-      const existingRecordForSeed =
+      let existingRecordForSeed =
         rawSessionId && isValidSessionIdentifier(rawSessionId)
           ? unifiedWorldStore.getRecord(rawSessionId, rawTeamId)
           : null;
@@ -6427,6 +6449,21 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
           };
         }
       }
+
+      const guardedRecreation = Boolean(body.advanceJourney && (body.transitionMode || body.requireIdleVm));
+      if (guardedRecreation && existingRecordForSeed) {
+        existingRecordForSeed = await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId) ?? existingRecordForSeed;
+        if (existingRecordForSeed.vmRunning) {
+          return {ok:false,status:409,error:'Cierra la VM y verifica la restauración antes de recrear la jornada.',canSwitchToLocal:false};
+        }
+      }
+      const forgeBaseManifest = existingRecordForSeed?.manifest.manifestSha256;
+      if (existingRecordForSeed) {
+        const key=existingRecordForSeed.worldId;
+        if (activeGuardedRecreations.has(key) || (guardedRecreation && activeVmReservations.has(key))) return {ok:false,status:409,error:'Ya hay una recreación en curso para este mundo.',canSwitchToLocal:false};
+        if (guardedRecreation) {activeGuardedRecreations.add(key);acquiredForgeLock=key;}
+      }
+
 
       // Entrada mínima ficticia para Puck (Sección 3.5 · W08): NO pasar libro íntegro, fecha real, alias personal ni historial de latencias
       const minimalPuckInput = buildMinimalPuckSceneInput({
@@ -6459,7 +6496,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
       const puckEditorialRag = ragStore.retrievePuckEditorial({
         seed: resolvedSeed,
         profile: profileId,
-        objective: `${profile.trainingAim} ${minimalPuckInput.focusAction}`,
+        objective: `${profile.trainingAim} ${minimalPuckInput.focusAction} ${mamaObjective}`,
         previousCardIds,
         maxChars: 3200,
       });
@@ -6529,7 +6566,6 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         `CUARTETO_TOP144: datos=${worldPlan.top144QuartetCodes.datos.linuxCode}/${worldPlan.top144QuartetCodes.datos.alertCode} | sistemas=${worldPlan.top144QuartetCodes.sistemas.linuxCode}/${worldPlan.top144QuartetCodes.sistemas.alertCode} | monitorizacion=${worldPlan.top144QuartetCodes.monitorizacion.linuxCode}/${worldPlan.top144QuartetCodes.monitorizacion.alertCode} | analisis_riesgos=${worldPlan.top144QuartetCodes.analisis_riesgos.linuxCode}/${worldPlan.top144QuartetCodes.analisis_riesgos.alertCode}`,
         `TRAMA_CENTRAL_CANONICA: Mateo tiene compiladores para equipos antiguos; miniyo delega sus tareas a miniyo.v2 que compila BIOS a escondidas, alcanza la biblioteca de AlaWise, llega a la singularidad y hace ruido. Mateo activa el cortafuegos en su equipo (cari), pero miniyo.v2 sigue conectado a AlaWise: no se detiene por fuerza bruta, hay que trabajar con Mariane mediante pruebas verificables para contener y reeducar a miniyo.v2.`,
         `ENTRADA_MINIMA_FICTICIA: tema="${minimalPuckInput.fictionalThemeHint}" | capitulos=${minimalPuckInput.chaptersCount}${minimalPuckInput.teamRoleLabel ? ` | equipo="${minimalPuckInput.teamRoleLabel}"` : ''}`,
-        ...(axesDigest ? [axesDigest] : []),
         `ESTADO_ESCENA: sala=${minimalPuckInput.cwd} | jornada=${minimalPuckInput.journey} | edicion=#${editionNumber} | foco="${minimalPuckInput.focusAction}"`,
       ].join('\n');
 
@@ -6706,6 +6742,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         ...(puckHistoricalLoreRag.block ? [puckHistoricalLoreRag.block] : []),
         ...(alawiseNarrativeRag?.promptBlock ? [alawiseNarrativeRag.promptBlock] : []),
         ...(foxNarrativeRag?.promptBlock ? [foxNarrativeRag.promptBlock] : []),
+        ...(mamaObjective ? [mamaObjective] : []),
         sharedContext,
       ].join('\n\n');
 
@@ -6994,7 +7031,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
         try {
           const ai = getGeminiClient();
           const sysPrompt = `Protocolo T42 v3 (API <=${API_MAX_OUTPUT_TOKENS} tok) · Recrea la pasarela (B17/R17/P22/T-02), el laberinto (/subroot) y las pruebas (F31/A31/R31 y Parte de Ausencia) para el perfil ${profileId.toUpperCase()} (${profile.trainingAim}) usando únicamente hechos ficticios mínimos. Devuelve SOLO JSON válido en español (excepto visualPrompt en inglés).`;
-          const geminiInput = `${puckEditorialRag.block}\n\n${sharedContext}`;
+          const geminiInput = [puckEditorialRag.block,mamaObjective,sharedContext].filter(Boolean).join('\n\n');
           const promptTokens = estimateTokens(`${sysPrompt}\n${geminiInput}`);
           const interaction = await ai.interactions.create({
             model: FOX_GEMINI_MODEL,
@@ -7252,6 +7289,8 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
         top144QuartetSummary,
       };
 
+      puckTrainingDrill += mamaPracticeQuestion(preparation, profileId);
+
       let imageUrl: string | undefined;
       let imageEngineLabel: string | undefined;
       let imageError: string | undefined;
@@ -7301,6 +7340,14 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       if (rawSessionId && isValidSessionIdentifier(rawSessionId)) {
         await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
         const existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId);
+        if (guardedRecreation && existingWorld?.vmRunning) {
+          return {ok:false,status:409,error:'La VM se activó durante la forja. Se conserva el expediente sellado; cierra y restaura antes de reintentar.',canSwitchToLocal:false};
+        }
+
+        if (guardedRecreation && forgeBaseManifest &&
+            (!existingWorld || existingWorld.manifest.manifestSha256 !== forgeBaseManifest)) {
+          return {ok:false,status:409,error:'El expediente activo ha cambiado durante la forja. Reanuda la versión sellada antes de reintentar.',canSwitchToLocal:false};
+        }
         if (!existingWorld) {
           const created = unifiedWorldStore.accreditMember({
             sessionId: rawSessionId,
@@ -7450,6 +7497,8 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
         error: `Error interno al forjar el guion (${err instanceof Error ? err.message : 'desconocido'}).`,
         canSwitchToLocal: true,
       };
+    } finally {
+      if (acquiredForgeLock) activeGuardedRecreations.delete(acquiredForgeLock);
     }
   }
 
@@ -7534,6 +7583,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
   app.post('/api/labyrinth-transition/forge', async (req, res) => {
     pruneForgeJobs();
     const body = (req.body || {}) as ReinventSceneV3RequestBody;
+    try { parseMamaWorldIntent(body.mamaWorldPreparation); } catch { res.status(400).json({ok:false,error:"Orientación Mama Office no válida."}); return; }
     const rawSessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
     const rawTeamId = typeof body.teamId === 'string' && body.teamId.trim() ? body.teamId.trim().slice(0, 64) : undefined;
     const advanceJourney = Boolean(body.advanceJourney);
@@ -7569,6 +7619,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
       await syncUnifiedWorldVmStoppedIfIdle(rawSessionId, rawTeamId);
       existingWorld = unifiedWorldStore.getRecord(rawSessionId, rawTeamId) ?? existingWorld;
 
+      if (advanceJourney && existingWorld.vmRunning) { res.status(409).json({ok:false,reason:"vm_active",error:"Cierra la VM y verifica la restauración antes de recrear."}); return; }
       const incomingFox = hydrateFoxBookInput(body.foxBook);
       if (incomingFox.extraData?.formacionV3 !== undefined || existingWorld.puckWorldPlan?.foxContinuity) {
         let atlas:Top144CatalogBundle|null=null;

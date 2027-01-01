@@ -1,3 +1,4 @@
+import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
 import { MarianeAnecdotePanel } from './MarianeAnecdotePanel';
 import { completeTrainingPrefix } from '../engine/trainingCommandLexicon';
 import { getTabCompletions } from '../engine/shell';
@@ -112,6 +113,7 @@ export interface Phase2GoViewProps {
   onOpenAudience?: () => void;
   onBackToLab?: () => void;
   mamaCentralTrigger?: number;
+  onApplyMamaPreparation?: (intent:MamaWorldIntent)=>void;
   onOpenEquipos?: () => void;
 }
 
@@ -315,6 +317,7 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
   onOpenAudience,
   onBackToLab,
   mamaCentralTrigger = 0,
+  onApplyMamaPreparation,
   onOpenEquipos,
 }) => {
   const initialBootstrapRef = useRef<InitialPhase2Bootstrap | null>(null);
@@ -3052,6 +3055,8 @@ export const Phase2GoView: React.FC<Phase2GoViewProps> = ({
         playerAxes={labState?.livingBook.profileAxes}
         trainingProfile={labState?.trainingProfile}
         recordedPuckChoices={labState?.puckTrainingChoices ?? []}
+        preparation={labState?.mamaWorldPreparation}
+        onApplyPreparation={onApplyMamaPreparation}
         onOpenTreeInConsole={(tree, recommendedBoardSize = 9, customNotice) => {
           const nextExtra = { ...extraTrees, [tree.id]: tree };
           setExtraTrees(nextExtra);
