@@ -1,8 +1,8 @@
 {
   "name": "t42-pro",
   "private": true,
-  "version": "3.0.0-rc.1",
-  "description": "labyrinth.t42.pro · v3.0-rc.1 (Integración María / Studio): Puck (GPT-OSS 20B · autor y guía formador + RAG Puck 1.0.0), Mariane (Gemma 3 12B · orientación formativa y cotejo bajo demanda), Miniyo.v2 (DeepSeek R1 7B · laberinto /subroot) y SD local",
+  "version": "3.1.0-rc.1",
+  "description": "labyrinth.t42.pro · v3.1-rc.1 (Mama Office · dos mesas): Puck (GPT-OSS 20B · autor y guía formador + RAG Puck 1.0.0), Mariane (Gemma 3 12B · orientación formativa y cotejo bajo demanda), Miniyo.v2 (DeepSeek R1 7B · laberinto /subroot) y SD local",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

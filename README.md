@@ -1,10 +1,20 @@
 # T42 · La cátedra del Laberinto
 
 **LSDLaberinto · Escuela práctica de Linux, razonamiento, seguridad defensiva e inteligencia artificial**  
-Edición María — v3.0.0-rc.1 · 30 de diciembre de 2026  
+Edición María — v3.1.0-rc.1 · 1 de enero de 2027  
 [Entrar en T42](https://t42.pro/) · [Comenzar con Fox](https://fox.t42.pro/) · [Laberinto](https://labyrinth.t42.pro/) · [Contacto](https://t42.pro/contacto/)
 
 > Hay tiempo para una taza de té antes de decidir. El premio es el viaje, la aventura y lo que se aprende en ella.
+
+## Novedades de la versión 3.1 · Mama Office, dos mesas
+
+El despacho docente prepara el terreno; el jugador conserva la iniciativa. En Mama Office → Cátedra se pueden escoger los cinco presets (Libre, Potenciar cualidades, Trabajar capacidades, Contraste y Human driven), explorar el mapa cardinal de 48 ramas, sus 67 conexiones y las etiquetas activas de Mechanical Intelligence 1.6.0 (180 en total). La orientación es voluntaria, exportable como JSON mínimo y se consume en la próxima forja confirmada. Puck recibe objetivos pedagógicos, no las puntuaciones del jugador; las pruebas, las cuatro disciplinas y el desenlace permanecen bajo el contrato anterior.
+
+La recreación abre un diálogo de espera que suspende la interacción de la partida. Una VM activa o una reserva en curso impiden la recreación protegida. La imagen se conserva entre pestañas de disciplina. No se inicia automáticamente una nueva sesión ni se impone un contador de tiempo a la tutoría.
+
+**Estado de edición:** 3.1.0-rc.1. [Procedimiento de actualización en Camelot](Maria/out/2027-01-01-release-3.1/README.md). El protocolo del mundo/VM continúa siendo 3.0, por compatibilidad con las partidas existentes.
+
+**Próxima edición:** tutoría opcional, observación en directo consentida y copiloto. Mariane propondrá al tutor una orientación basada en evidencias observadas y una pregunta que el humano podrá revisar, editar, complementar o descartar antes de compartir. No habrá solucionario obligatorio ni intervención automática. La reconstrucción selectiva real de ramas es otro incremento pendiente; la 3.1 selecciona focos formativos, no sustituye pruebas ya selladas.
 
 ## 1. Una aplicación cátedra
 
@@ -290,3 +300,4 @@ La edición María RC1 recuperada el 30/12/2026 pasó **69 pruebas automatizadas
 Se agradecen revisiones de código, correcciones documentales, nuevas fichas de fuentes con licencia verificada y propuestas de currículo. Presentar resultados de forma reproducible: origen, fecha, versión, licencia, método, límites, pruebas y condiciones de ejecución. Contacto institucional: [t42.pro/contacto](https://t42.pro/contacto/).
 
 **T42 · OpenMinds — aprender a leer, contrastar, administrar y decidir.**
+

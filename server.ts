@@ -821,7 +821,8 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     next();
   });
 
-  const APP_VERSION = (fileConfig.plataforma?.version || '2.7.0').trim();
+  const APP_VERSION = '3.1.0-rc.1';
+  const RELEASE_TAG = 'v3.1.0-rc.1-mama-office';
 
   const getCamelotSshPublicStatus = async (sessionId?: string): Promise<CamelotSshPublicStatus & {
     serverSessionTallerAuthorized?: boolean;
@@ -898,7 +899,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
     };
   };
 
-  const BUILD_ID = 't42-v3.0-rc.1-lectura-limpia-2026-12-30';
+  const BUILD_ID = 't42-v3.1.0-rc.1-mama-forja-2027-01-01';
 
   app.get('/api/health', async (req, res) => {
     const ragStatus = ragStore.getStatus();
@@ -953,7 +954,8 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       version: APP_VERSION,
       buildId: BUILD_ID,
       sceneImageVersion: "profile-scenes-v1",
-      releaseTag: (fileConfig.plataforma?.releaseTag || 'v3.0-rc.1-maria').trim(),
+      mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
+      releaseTag: RELEASE_TAG,
       protocolVersion: '3.0',
       host: T42_HOST_LABEL,
       platformMode: T42_PLATFORM_MODE,
@@ -2061,6 +2063,7 @@ REGLAS ESTRICTAS:
       version: APP_VERSION,
       buildId: BUILD_ID,
       sceneImageVersion: "profile-scenes-v1",
+      mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',

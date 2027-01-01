@@ -293,8 +293,9 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
       const plat = (await pRes.json()) as Record<string, unknown>;
 
       assert.equal(health.ok, true);
-      assert.equal(health.version, '3.0.0-rc.1');
-      assert.equal(health.buildId, 't42-v3.0-rc.1-lectura-limpia-2026-12-30');
+      assert.equal(health.version, '3.1.0-rc.1');
+      assert.equal(health.mamaWorldPreparationVersion, 't42-mama-world-intent-v1');
+      assert.equal(health.buildId, 't42-v3.1.0-rc.1-mama-forja-2027-01-01');
       assert.equal(health.storyEngine, 'local_gpt_oss');
       assert.equal(health.analyticalEngine, 'local_gemma');
       assert.equal(health.labyrinthEngine, 'local_deepseek');
@@ -311,7 +312,7 @@ describe('Integración María / Studio · Contrato v3.0-rc (M01–M04, W01–W08
 
       assert.equal(plat.storyEngine, 'local_gpt_oss');
       assert.equal(plat.nativeSshImplemented, false);
-      assert.equal(plat.buildId, 't42-v3.0-rc.1-lectura-limpia-2026-12-30');
+      assert.equal(plat.buildId, 't42-v3.1.0-rc.1-mama-forja-2027-01-01');
 
       const serialized = JSON.stringify({ health, plat });
       assert.equal(/BEGIN OPENSSH PRIVATE KEY|BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}/.test(serialized), false);
