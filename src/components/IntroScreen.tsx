@@ -60,6 +60,7 @@ import type {
 } from '../types/game';
 import type { ActiveSquadSelection } from '../types/teams';
 import { SysadminSquadPanel } from './SysadminSquadPanel';
+import { FoxEntryLinks } from './FoxEntryLinks';
 
 export interface FoxManualVerificationPayload {
   method: 'clave_libro' | 'clave_demo' | 'billete_jardin';
@@ -578,6 +579,7 @@ export function IntroScreen({
       )}
 
       <main className="mx-auto max-w-[1320px] px-5 sm:px-6 py-8 space-y-10">
+        <FoxEntryLinks verified={foxAccess.verified} />
         <section aria-label="Partidas guardadas" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#a7dca4]/40 bg-[#1c231b] p-4">
           <div><h2 className="font-semibold text-[#f3eddc]">Tus partidas</h2><p className="text-xs text-[#c6c8b6]">Recupera una copia JSON o guarda el progreso en un archivo privado.</p></div>
           <div className="flex flex-wrap gap-2">
@@ -585,71 +587,6 @@ export function IntroScreen({
             <button type="button" onClick={onOpenPartidas} className="rounded-lg border border-[#a7dca4] px-3 py-2 text-xs font-semibold text-[#a7dca4]">Guardar / recuperar partida</button>
           </div>
         </section>
-        {/* DIRECT ENTRY BANNER: Versión Ei-go-1 (Mesa de Cerco y Desacreditación · 4 Ramas) */}
-        {onOpenEiGo1 && (
-          <section className="overflow-hidden rounded-2xl border border-[#c9a86a]/45 bg-gradient-to-br from-[#211c16] via-[#1c231b] to-[#151a15] p-6 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-6">
-              <div className="max-w-2xl space-y-2">
-                <div className="flex flex-wrap items-center gap-2 font-terminal text-xs text-[#e1be7a]">
-                  <span className="rounded border border-[#e1be7a]/45 bg-[#e1be7a]/15 px-2 py-0.5 font-semibold">
-                    Versión Ei-go-1
-                  </span>
-                  <span>· Fase 2 Belle Époque · 4 Ramas Invariantes (data · sys · monitor · risk_analysis)</span>
-                </div>
-                <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#f3eddc]">
-                  Mesa de Cerco y Desacreditación de Falsos Hechos
-                </h2>
-                <p className="text-sm leading-relaxed text-[#c6c8b6]">
-                  Sin tablero literal de Go: la escala N×N regula el presupuesto de variables generables y la reacción
-                  mimética de Miniyo.v2. Rodea y desacredita alucinaciones con Mariane, recolecta árboles e imágenes
-                  para sesiones IA-less y exporta la pasarela portátil offline.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenEiGo1('solo_all_branches')}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#e1be7a] px-4 py-2 text-xs font-semibold text-[#141914] transition hover:bg-[#edd096]"
-                >
-                  <Compass className="h-4 w-4" aria-hidden="true" />
-                  <span>Entrar · 1 Usuario (4 Ramas)</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenEiGo1('multiplayer_tab')}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#e1be7a]/55 bg-[#141914]/80 px-4 py-2 text-xs font-semibold text-[#f3eddc] transition hover:border-[#e1be7a] hover:text-[#e1be7a]"
-                >
-                  <Sparkles className="h-4 w-4 text-[#e1be7a]" aria-hidden="true" />
-                  <span>Multijugador por Pestaña</span>
-                </button>
-                {onOpenMamaOffice && (
-                  <button
-                    type="button"
-                    onClick={onOpenMamaOffice}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#e1be7a]/45 bg-[#241d14] px-4 py-2 text-xs font-semibold text-[#f3eddc] transition hover:border-[#e1be7a] hover:text-[#e1be7a]"
-                    title="Abrir Central de Alertas (ANC-AD · CCN-CERT) y Biblioteca Mama Office Tomo I"
-                  >
-                    <Shield className="h-4 w-4 text-[#e1be7a]" aria-hidden="true" />
-                    <span>Mama Office · Alertas</span>
-                  </button>
-                )}
-                {onOpenEquipos && (
-                  <button
-                    type="button"
-                    onClick={onOpenEquipos}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#a7dca4]/45 bg-[#162318] px-4 py-2 text-xs font-semibold text-[#d6f5d5] transition hover:border-[#a7dca4] hover:text-[#ffffff]"
-                    title="Crear equipo, abrir/pausar reclutamiento o unirte a una escuadra sysadmin"
-                  >
-                    <Users className="h-4 w-4 text-[#a7dca4]" aria-hidden="true" />
-                    <span>{activeSquad ? `Equipo · ${activeSquad.teamName}` : 'Gestión de Equipos'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
         {/* PRIMARY FOCAL ANCHOR: Pantalla de Ingreso en 3 pasos */}
         <section
           id="fox-gate"
@@ -1345,6 +1282,71 @@ export function IntroScreen({
             </form>
           )}
         </section>
+
+        {/* ACCESO OPCIONAL: práctica independiente de Fase 2 */}
+        {onOpenEiGo1 && (
+          <section className="overflow-hidden rounded-2xl border border-[#c9a86a]/45 bg-gradient-to-br from-[#211c16] via-[#1c231b] to-[#151a15] p-6 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-6">
+              <div className="max-w-2xl space-y-2">
+                <div className="flex flex-wrap items-center gap-2 font-terminal text-xs text-[#e1be7a]">
+                  <span className="rounded border border-[#e1be7a]/45 bg-[#e1be7a]/15 px-2 py-0.5 font-semibold">
+                    Práctica independiente · Ei-go-1
+                  </span>
+                  <span>· Fase 2 Belle Époque · 4 Ramas Invariantes (data · sys · monitor · risk_analysis)</span>
+                </div>
+                <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#f3eddc]">
+                  Mesa de Cerco y Desacreditación de Falsos Hechos
+                </h2>
+                <p className="text-sm leading-relaxed text-[#c6c8b6]">
+                  Acceso optativo a la mesa formativa, separado de la saga completa. Sin tablero literal de Go: la escala N×N regula el presupuesto de variables generables y la reacción
+                  mimética de Miniyo.v2. Rodea y desacredita alucinaciones con Mariane, recolecta árboles e imágenes
+                  para sesiones IA-less y exporta la pasarela portátil offline.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenEiGo1('solo_all_branches')}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#e1be7a] px-4 py-2 text-xs font-semibold text-[#141914] transition hover:bg-[#edd096]"
+                >
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                  <span>Practicar · 1 Usuario (4 Ramas)</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenEiGo1('multiplayer_tab')}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#e1be7a]/55 bg-[#141914]/80 px-4 py-2 text-xs font-semibold text-[#f3eddc] transition hover:border-[#e1be7a] hover:text-[#e1be7a]"
+                >
+                  <Sparkles className="h-4 w-4 text-[#e1be7a]" aria-hidden="true" />
+                  <span>Multijugador por Pestaña</span>
+                </button>
+                {onOpenMamaOffice && (
+                  <button
+                    type="button"
+                    onClick={onOpenMamaOffice}
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#e1be7a]/45 bg-[#241d14] px-4 py-2 text-xs font-semibold text-[#f3eddc] transition hover:border-[#e1be7a] hover:text-[#e1be7a]"
+                    title="Abrir Central de Alertas (ANC-AD · CCN-CERT) y Biblioteca Mama Office Tomo I"
+                  >
+                    <Shield className="h-4 w-4 text-[#e1be7a]" aria-hidden="true" />
+                    <span>Mama Office · Alertas</span>
+                  </button>
+                )}
+                {onOpenEquipos && (
+                  <button
+                    type="button"
+                    onClick={onOpenEquipos}
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#a7dca4]/45 bg-[#162318] px-4 py-2 text-xs font-semibold text-[#d6f5d5] transition hover:border-[#a7dca4] hover:text-[#ffffff]"
+                    title="Crear equipo, abrir/pausar reclutamiento o unirte a una escuadra sysadmin"
+                  >
+                    <Users className="h-4 w-4 text-[#a7dca4]" aria-hidden="true" />
+                    <span>{activeSquad ? `Equipo · ${activeSquad.teamName}` : 'Gestión de Equipos'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Bridge between Fox Pasarela & Labyrinth: Teams Open to Recruiting */}
         <SysadminSquadPanel

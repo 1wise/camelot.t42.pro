@@ -317,3 +317,7 @@ En Descargas y Guía → Panel de Beta Test se abre el formulario central de [T4
 
 ### Guardar y recuperar partidas
 El menú principal y la entrada incluyen «Guardar / recuperar partida». Exporta una copia privada con estado local, Mesa activa y resultados Erudito asociados; recupera también informes Beta compatibles previa confirmación. Guía pedagógica antes de descargas técnicas. [Parche frontend](Maria/out/2027-01-01-partidas/README.md), sin reiniciar servicios.
+
+
+### Entrada a FOX · Tomo I
+El primer paso visible abre directamente el [libro de aventuras](https://fox.t42.pro/libro.html) o el [tablero](https://fox.t42.pro/caza.html) en otra pestaña. La recuperación sigue accesible; la Mesa Ei-go-1 es práctica opcional, no sustituye el recorrido de la saga. [Parche frontend](Maria/out/2027-01-01-entrada-fox/README.md), sin reiniciar servicios.

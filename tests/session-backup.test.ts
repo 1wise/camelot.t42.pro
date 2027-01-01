@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {SessionBackupDialog} from '../src/components/SessionBackupDialog';
+import {FoxEntryLinks} from '../src/components/FoxEntryLinks';
 import {createInitialRound42,createInitialExpedition} from '../src/engine/mateo';
 import type {GameState} from '../src/types/game';
 import {generateOriginalDossier} from '../src/engine/dossierGenerator';
@@ -73,4 +74,15 @@ test('dialog visibly separates saving and recovery, and allows a saga-only file'
   assert.ok(html.includes('Guardar partida (.json)')&&html.includes('Elegir archivo (.json)')&&html.includes('Incluir mesa activa y Erudito'));
   const parsed=parseSessionBackup(JSON.stringify(buildSessionBackup(state())));
   assert.equal(parsed.mesa,null);assert.deepEqual(parsed.erudito.exams,{});
+});
+
+test('FOX Tomo I is visible before saving or independent Phase 2; actual book and board links preserve the tab',()=>{
+  const html=renderToStaticMarkup(React.createElement(FoxEntryLinks,{verified:false}));
+  assert.match(html,/href="https:\/\/fox\.t42\.pro\/libro\.html" target="_blank" rel="noopener noreferrer"/);
+  assert.match(html,/href="https:\/\/fox\.t42\.pro\/caza\.html" target="_blank" rel="noopener noreferrer"/);
+  assert.ok(html.includes('Jugar al Tomo I · FOX')&&html.includes('Jugar en el tablero')&&html.includes('href="#fox-gate"'));
+  assert.ok(renderToStaticMarkup(React.createElement(FoxEntryLinks,{verified:true})).includes('Volver al Tomo I'));
+  const source=readFileSync('src/components/IntroScreen.tsx','utf8');
+  assert.ok(source.indexOf('<FoxEntryLinks verified=')<source.indexOf('aria-label="Partidas guardadas"'));
+  assert.ok(source.indexOf('id="fox-gate"')<source.indexOf('Práctica independiente · Ei-go-1'));
 });
