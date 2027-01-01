@@ -21,7 +21,8 @@ idle(){
 }
 old_health
 idle || { echo 'Partida SSH abierta: no se modifica nada.'; exit 1; }
-(cd "$active";sha256sum -c "$here/base.sha256")
+(cd "$active";grep -vE "  package-lock\.json$" "$here/base.sha256" | sha256sum -c -)
+lock_before=$(sha256sum "$active/package-lock.json" | cut -d" " -f1)
 for p in src/data/mamaWorldIndex.json src/engine/mamaWorldPreparation.ts src/components/MamaWorldPreparationPanel.tsx tests/mama-world-preparation.test.ts; do
   [[ ! -e "$active/$p" && ! -L "$active/$p" ]] || { echo "Ya existe $p"; exit 1; }
 done
@@ -39,6 +40,7 @@ while read -r h p; do
   mkdir -p "$work/$(dirname "$p")"
   install -m644 "$repo/$p" "$work/$p"
 done < "$here/candidate.sha256"
+python3 "$here/lock-compat.py" "$active/package-lock.json" "$repo/package-lock.json" "$work/package-lock.json"
 install -m644 "$repo/config.json" "$work/config.json"
 (cd "$work";npm test;npm run build)
 python3 - "$work/dist" "$active/dist" <<'PY'
@@ -56,6 +58,8 @@ PY
 # Re-check before any source replacement and again before restart.
 old_health
 idle
+(cd "$active";grep -vE "  package-lock\.json$" "$here/base.sha256" | sha256sum -c -)
+[[ $(sha256sum "$active/package-lock.json" | cut -d" " -f1) == "$lock_before" ]] || { echo 'El lock cambió durante compilación'; exit 1; }
 gw_pid=$(systemctl show "$gateway" -p MainPID --value)
 for p in package.json package-lock.json server.ts src/App.tsx src/types/game.ts src/components/LabyrinthTransitionOverlay.tsx src/components/MamaCatedraTab.tsx src/components/Phase2GoView.tsx src/components/MamaCentralModal.tsx tests/mama-learning-cycle.test.ts tests/maria-integration-v3rc.test.ts dist/index.html;do mkdir -p "$backup/$(dirname "$p")";cp -a "$active/$p" "$backup/$p";done
 for p in "$work"/dist/assets/*;do
@@ -84,7 +88,11 @@ trap rollback EXIT
 modified=1
 while read -r h p;do
   dest="$active/$p";mkdir -p "$(dirname "$dest")"
-  install -m644 "$repo/$p" "$dest"
+  if [[ "$p" == package-lock.json ]];then
+    install -m644 "$work/package-lock.json" "$dest"
+  else
+    install -m644 "$repo/$p" "$dest"
+  fi
   restorecon "$dest"
 done < "$here/candidate.sha256"
 idle
