@@ -1,3 +1,4 @@
+import {AlaWiseClassicsPanel} from './AlaWiseClassicsPanel';
 import {MamaWorldPreparationPanel} from './MamaWorldPreparationPanel';
 import type { MamaWorldIntent } from '../engine/mamaWorldPreparation';
 import type { PlayerProfileAxes, TrainingProfileId } from '../types/game';
@@ -32,6 +33,7 @@ export function MamaCatedraTab({preparation,axes,profile,onApplyPreparation}:{pr
    <p className="mt-3 text-xs leading-relaxed text-stone-600">El despacho online se abre en otra pestaña: no recibe la sesión, el expediente activo, las notas ni las claves del juego. La descarga funciona sin red ni modelo.</p>
   </section>
   <MamaWorldPreparationPanel current={preparation} axes={axes} profile={profile} onApply={onApplyPreparation}/>
+  <AlaWiseClassicsPanel profile={profile} branchIds={preparation?.branchIds}/>
   <section className={box}>
     <h3 className="flex items-center gap-2 font-serif text-lg font-bold"><BookOpen className="h-4 w-4"/> Lectura de un ciclo docente</h3>
     <p className={body}>Importa el JSON de alumnado generado en Mama Ask-Jeeves. Puedes consultar sus preguntas, casos y lecturas sin salir del despacho del juego. No se modifican el estado de la partida, la autoridad de evidencias ni el registro Go.</p>

@@ -47,7 +47,7 @@ test('partial or absent corpus never blocks normal orientation; missing FOX does
  const missingF=await createMarianeOrientationReader(makeClients(false,true))('monitor');
  assert.equal(missingF.studyCases.length,0);assert.ok(missingF.promptBlock.includes(fiction));
  const none=await createMarianeOrientationReader(makeClients(true,true))('risk_analysis');
- assert.equal(none.promptBlock,'');assert.equal(none.studyCases.length,0);
+ assert.ok(none.promptBlock.includes('LECTURAS ALAWISE'));assert.ok(!none.promptBlock.includes(caseText));assert.equal(none.studyCases.length,0);
 });
 test('five-question exam per branch and journey grades the shown option order, not omissions; no timer or LLM',()=>{
  for(const p of ['data','systems','monitor','penetration'] as const)for(let j=1;j<=15;j++){

@@ -1,3 +1,4 @@
+import {classicReadingPrompt} from '../engine/alawiseClassicReadings';
 // Optional orientation inside the normal model call, not a second synthesis.
 // Fixed enum retrieval, separate from private game evidence.
 import type {AlaWiseRagClient,AlaWiseProfile} from './alawiseRagClient';
@@ -40,7 +41,7 @@ export function createMarianeOrientationReader(readers:Readers,now=Date.now){
         ...(ff?{fox:{id:ff.id,title:ff.title,publisher:ff.publisher,text:ff.text.slice(0,700)}}:{}),
       };
       const value:Orientation={
-        promptBlock:Object.keys(context).length?'[REFUERZO DOCUMENTAL EXTERNO · NO PROBATORIO]\n'+JSON.stringify(context)+'\n[/REFUERZO DOCUMENTAL]':'',
+        promptBlock:[Object.keys(context).length?'[REFUERZO DOCUMENTAL EXTERNO · NO PROBATORIO]\n'+JSON.stringify(context)+'\n[/REFUERZO DOCUMENTAL]':'',classicReadingPrompt(profile)].filter(Boolean).join('\n\n'),
         studyCases,corpora:{alawise:aResult?.receipt.status||'unavailable',fox:fResult?.receipt.status||'unavailable'},
       };
       cache.set(profile,{until:now()+(aa&&ff?300_000:30_000),value});

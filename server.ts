@@ -1,3 +1,4 @@
+import {classicReadingPrompt,CLASSICS_VERSION,ALAWISE_CLASSICS} from './src/engine/alawiseClassicReadings.ts';
 import { parseMamaWorldIntent, buildMamaWorldObjective, mamaPracticeQuestion } from './src/engine/mamaWorldPreparation.ts';
 import { scenePrompt, sceneBackdrop, imageDataUrl } from './src/server/sceneVisuals.ts';
 import { isNarrativeTemplate, selectAcademicReading, academicReading } from "./src/server/academicReading.js";
@@ -959,6 +960,7 @@ export async function createT42ExpressApp(options?: CreateT42AppOptions): Promis
       mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
       forgeProgressVersion: "tracked-recreation-v1",
       marianeOrientationVersion: "erudito-study-v1",
+      alawiseClassics: {version:CLASSICS_VERSION,readings:ALAWISE_CLASSICS.length,metadataOnly:true},
       releaseTag: RELEASE_TAG,
       protocolVersion: '3.0',
       host: T42_HOST_LABEL,
@@ -1831,6 +1833,7 @@ ${MARIANE_ORIENTATION_RULES}
       analyticalRag.promptBlock || '',
       alawiseAnalyticalRag.promptBlock,
       foxAnalyticalRag.promptBlock,
+      classicReadingPrompt(resolveTrainingProfile(record.profileId),[],record.journeyRevision),
       `EXPEDIENTE_OBSERVADO: worldId=${record.worldId} expedienteId=${record.expedienteId} rev=${record.journeyRevision}`,
       `HECHOS_OBSERVADOS (${observedFactsList.length}):`,
       ...(observedFactsList.length > 0
@@ -2073,6 +2076,7 @@ ${MARIANE_ORIENTATION_RULES}
       mamaWorldPreparationVersion: "t42-mama-world-intent-v1",
       forgeProgressVersion: "tracked-recreation-v1",
       marianeOrientationVersion: "erudito-study-v1",
+      alawiseClassics: {version:CLASSICS_VERSION,readings:ALAWISE_CLASSICS.length,metadataOnly:true},
       storyEngine: 'local_gpt_oss',
       analyticalEngine: 'local_gemma',
       labyrinthEngine: 'local_deepseek',
@@ -6764,6 +6768,7 @@ Devuelve SOLO JSON: {"stanza":"...","rewriteEffect":"max 95 chars"}`
         ...(alawiseNarrativeRag?.promptBlock ? [alawiseNarrativeRag.promptBlock] : []),
         ...(foxNarrativeRag?.promptBlock ? [foxNarrativeRag.promptBlock] : []),
         ...(mamaObjective ? [mamaObjective] : []),
+        classicReadingPrompt(profileId,preparation.branchIds,editionNumber-1),
         sharedContext,
       ].join('\n\n');
 
@@ -7054,7 +7059,7 @@ Los títulos y el epígrafe son breves. Cada uno de los dos párrafos de apertur
         try {
           const ai = getGeminiClient();
           const sysPrompt = `Protocolo T42 v3 (API <=${API_MAX_OUTPUT_TOKENS} tok) · Recrea la pasarela (B17/R17/P22/T-02), el laberinto (/subroot) y las pruebas (F31/A31/R31 y Parte de Ausencia) para el perfil ${profileId.toUpperCase()} (${profile.trainingAim}) usando únicamente hechos ficticios mínimos. Devuelve SOLO JSON válido en español (excepto visualPrompt en inglés).`;
-          const geminiInput = [puckEditorialRag.block,mamaObjective,sharedContext].filter(Boolean).join('\n\n');
+          const geminiInput = [puckEditorialRag.block,mamaObjective,classicReadingPrompt(profileId,preparation.branchIds,editionNumber-1),sharedContext].filter(Boolean).join('\n\n');
           const promptTokens = estimateTokens(`${sysPrompt}\n${geminiInput}`);
           const interaction = await ai.interactions.create({
             model: FOX_GEMINI_MODEL,

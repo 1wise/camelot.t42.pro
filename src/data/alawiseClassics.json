@@ -1,0 +1,902 @@
+[
+  {
+    "id": "der-zauberlehrling",
+    "title": "Der Zauberlehrling (El aprendiz de brujo)",
+    "disciplineIds": [
+      "sistemas"
+    ],
+    "themeIds": [
+      "arranque-configuracion",
+      "actualizacion-sistema",
+      "hw-arranque",
+      "hw-energia"
+    ],
+    "reason": "Lectura sobre automatización, supervisión y límites de control. Sirve como analogía para preparar una parada segura antes de operar, no como manual de firmware o electricidad.",
+    "question": "¿Qué condiciones de parada y retorno a un estado conocido habría que acordar antes de delegar una tarea?",
+    "url": "https://www.alawise.es/der-zauberlehrling/",
+    "rightsStatus": "verified_public_domain",
+    "language": "de",
+    "provenance": {
+      "author": "Johann Wolfgang von Goethe",
+      "edition": "Primera edición impresa (Musen-Almanach für das Jahr 1798, Tübingen) · Wikisource",
+      "licenseLabel": "Dominio público (1798)",
+      "sourceUrl": "https://de.wikisource.org/wiki/Der_Zauberlehrling_(1798)",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "37e241745bdd27fa22abd924478d84675b01595a",
+      "bookPath": "public/books/der-zauberlehrling.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "fables-de-la-fontaine",
+    "title": "Fables de La Fontaine — Livre I",
+    "disciplineIds": [
+      "sistemas",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "redundancia-servicio",
+      "control-riesgo",
+      "priorizacion"
+    ],
+    "reason": "Leer el primer libro por sus reflexiones sobre adaptación, cooperación, argumentos y autoridad. El paralelismo con resiliencia y controles es editorial, no una prueba técnica.",
+    "question": "¿Qué criterio permitiría distinguir un argumento sustentado de otro que solo apela a la autoridad, y qué alternativas quedan abiertas?",
+    "url": "https://www.alawise.es/fables-de-la-fontaine/",
+    "rightsStatus": "verified_public_domain",
+    "language": "fr",
+    "provenance": {
+      "author": "Jean de La Fontaine",
+      "edition": "Livre I íntegro (Fables I–XXII, hasta Le Chêne et le Roseau; texto francés 1668) · Project Gutenberg #17941",
+      "licenseLabel": "Dominio público (Livre I, texto original francés, 1668)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/17941",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "2fb2019142f5cfa34679634bd9564ffe23b89da4",
+      "bookPath": "public/books/fables-de-la-fontaine.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "edipo-rey-oedipus-the-king",
+    "title": "Oedipus the King (Edipo Rey)",
+    "disciplineIds": [
+      "datos",
+      "monitorizacion",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "anomalias-eventos",
+      "impacto"
+    ],
+    "reason": "Estructura de investigación que invita a revisar un marco interpretativo ante testimonios contradictorios. Tragedia con temas adultos: para alumnado joven, limitar la actividad al método de contraste bajo mediación docente.",
+    "question": "¿Cómo sería una revisión imparcial de una hipótesis cuando nueva información contradice lo que se creía al principio?",
+    "url": "https://www.alawise.es/edipo-rey-oedipus-the-king/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Sófocles (trad. F. Storr, 1912)",
+      "edition": "Oedipus the King (primera tragedia de la trilogía tebana; trad. F. Storr, 1912, extraída del volumen de tres obras) · Project Gutenberg #31",
+      "licenseLabel": "Dominio público (traducción histórica F. Storr, 1912 — solo primera obra de la trilogía)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/31",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "62c32a393c9006c24f8c6ee9506009c31ccd5e10",
+      "bookPath": "public/books/edipo-rey-oedipus-the-king.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "silver-blaze",
+    "title": "Silver Blaze (The Memoirs of Sherlock Holmes)",
+    "disciplineIds": [
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "alertas-silencios",
+      "anomalias-eventos",
+      "hw-sensores",
+      "hw-baselines"
+    ],
+    "reason": "Permite reflexionar sobre la ausencia de observaciones y el alcance de la vigilancia. Aplicable por analogía a la cobertura de sensores y líneas base, sin inferir averías ni sustituir medidas.",
+    "question": "¿Qué tendríamos que conocer del periodo, instrumento y cobertura para distinguir la ausencia de una señal de la ausencia de observación?",
+    "url": "https://www.alawise.es/silver-blaze/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Arthur Conan Doyle",
+      "edition": "The Memoirs of Sherlock Holmes (1894) · Project Gutenberg #834",
+      "licenseLabel": "Dominio público (1894)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/834",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "ce7627e5a3f5de8b900357495bbb56240b4b1bbd",
+      "bookPath": "public/books/silver-blaze.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "aesop-fables",
+    "title": "The Aesop for Children (Fábulas)",
+    "disciplineIds": [
+      "datos",
+      "sistemas",
+      "monitorizacion",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "redundancia-servicio",
+      "alertas-silencios",
+      "control-riesgo"
+    ],
+    "reason": "Fábulas breves para dialogar sobre la revisión de explicaciones, cooperación, señales repetidas y prudencia. No obligan a una moraleja ni a una interpretación única.",
+    "question": "¿Cómo contrastarías una advertencia sin descartarla por costumbre y cómo comunicarías la incertidumbre a un compañero?",
+    "url": "https://www.alawise.es/aesop-fables/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Esopo",
+      "edition": "Edición histórica inglesa de 1919 (sin ilustraciones modernas) · Project Gutenberg #19994",
+      "licenseLabel": "Dominio público (texto edición 1919)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/19994",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "417fe098b48bcdc5c9be136cec2b56a57623a471",
+      "bookPath": "public/books/aesop-fables.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "bremen-town-musicians",
+    "title": "The Bremen Town Musicians (Los músicos de Bremen)",
+    "disciplineIds": [
+      "sistemas"
+    ],
+    "themeIds": [
+      "dependencia-nodo",
+      "capacidad-sistema",
+      "hw-arquitectura",
+      "hw-perifericos"
+    ],
+    "reason": "Historia de cooperación y capacidades complementarias; ayuda a formular preguntas sobre funciones, dependencias e integración. No demuestra que un componente concreto sea compatible.",
+    "question": "¿Qué función cumple cada parte de un conjunto y cómo verificarías que colaboran sin confundir coordinación con duplicación?",
+    "url": "https://www.alawise.es/bremen-town-musicians/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Hermanos Grimm (trad. Lucy Crane, 1882)",
+      "edition": "Household Stories by the Brothers Grimm (Lucy Crane, 1882) · Project Gutenberg #19068",
+      "licenseLabel": "Dominio público (traducción Lucy Crane, 1882)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/19068",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "4c8bcf5bc482097d36eeb2a6fff125c50f4d3b2a",
+      "bookPath": "public/books/bremen-town-musicians.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "the-emperors-new-clothes",
+    "title": "The Emperor's New Clothes (El traje nuevo del emperador)",
+    "disciplineIds": [
+      "datos",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "registro-cambios",
+      "priorizacion"
+    ],
+    "reason": "Invita a diferenciar consenso aparente y observaciones independientes y a defender una duda de forma respetuosa. No asocia personajes a alumnos ni juzga su personalidad.",
+    "question": "¿Qué observación independiente permitiría distinguir una afirmación compartida de una evidencia corroborada?",
+    "url": "https://www.alawise.es/the-emperors-new-clothes/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Hans Christian Andersen",
+      "edition": "Traducción histórica inglesa H. P. Paull (1872) · Project Gutenberg #1597",
+      "licenseLabel": "Dominio público (traducción 1872)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1597",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "0aa48cfedec4ae4daafbfc4f7b49240f275e1cf8",
+      "bookPath": "public/books/the-emperors-new-clothes.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "the-purloined-letter",
+    "title": "The Purloined Letter (La carta robada)",
+    "disciplineIds": [
+      "datos"
+    ],
+    "themeIds": [
+      "esquemas-datos",
+      "registro-cambios",
+      "fuentes-contraste"
+    ],
+    "reason": "Relato literario para considerar documento, contexto, visibilidad, metadatos y procedencia. No propone técnicas de ocultación ni una solución del caso práctico.",
+    "question": "¿Qué metadatos y comprobaciones de procedencia necesitamos para identificar un documento sin depender solamente de su apariencia?",
+    "url": "https://www.alawise.es/the-purloined-letter/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Edgar Allan Poe",
+      "edition": "The Works of Edgar Allan Poe, Vol. 2 (1844/1903) · Project Gutenberg #2148",
+      "licenseLabel": "Dominio público (1844)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2148",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "4bbce99ed0ebeaabdc4663c9ec71c3f59f432e67",
+      "bookPath": "public/books/the-purloined-letter.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "through-the-looking-glass",
+    "title": "Through the Looking-Glass (A través del espejo)",
+    "disciplineIds": [
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "metricas-umbral",
+      "observabilidad-panel",
+      "anomalias-eventos"
+    ],
+    "reason": "El espejo permite distinguir cambios de perspectiva, representaciones y observaciones nuevas. Sirve para discutir la diferencia entre un indicador y el fenómeno que se quiere medir.",
+    "question": "Si dos vistas presentan resultados similares, ¿cómo comprobarías si proceden de fuentes independientes o del mismo dato reflejado?",
+    "url": "https://www.alawise.es/through-the-looking-glass/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Lewis Carroll",
+      "edition": "Edición original inglesa (1871) · Project Gutenberg #12",
+      "licenseLabel": "Dominio público (1871)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/12",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "755b79ceb936b01fe48f464ecf6c80f59947f819",
+      "bookPath": "public/books/through-the-looking-glass.json",
+      "verification": "Edición marcada como verificada en el catálogo beta3; blob confirmado. Ruta canónica según seo.ts; HTTP actual no comprobado."
+    }
+  },
+  {
+    "id": "el-camino-del-wise",
+    "title": "El camino del Wise · Tao Te Ching",
+    "disciplineIds": [
+      "sistemas",
+      "analisis_riesgos",
+      "monitorizacion",
+      "datos"
+    ],
+    "themeIds": [
+      "control-riesgo",
+      "priorizacion",
+      "remediacion",
+      "control-acceso",
+      "fuentes-contraste",
+      "alertas-silencios",
+      "hw-resiliencia"
+    ],
+    "reason": "Adaptación AlaWise para reflexionar sobre la proporcionalidad de la intervención, la cautela y el límite de lo que sabemos. Lectura filosófica, no protocolo técnico ni prueba del ejercicio.",
+    "question": "¿Cuándo conviene intervenir y cuándo es más responsable observar, documentar y esperar a contar con evidencia suficiente?",
+    "url": "https://www.alawise.es/el-camino-del-wise/",
+    "rightsStatus": "author_authorized_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Henri W. Sirkia · adaptación editorial de Laozi (texto antiguo)",
+      "edition": "AlaWise, castellano y texto chino de referencia",
+      "licenseLabel": "Recomendación por enlace autorizada por el autor; no se declara licencia CC de la adaptación. No se redistribuye texto.",
+      "sourceUrl": "https://www.alawise.es/el-camino-del-wise/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "dd1dc6532f34f4bac1c4f989befb200494f5c392",
+      "bookPath": "public/books/el-camino-del-wise.json",
+      "verification": "Autoría editorial y uso de las adaptaciones propios confirmados por Henri el 31/12/2026. Texto de referencia chino descrito por el autor como edición oficial china, consultada vía Wikipedia; URL institucional exacta sin cotejar. No atribuye aval institucional."
+    }
+  },
+  {
+    "id": "the-way-of-the-wise",
+    "title": "The Way of the Wise · Tao Te Ching",
+    "disciplineIds": [
+      "sistemas",
+      "analisis_riesgos",
+      "monitorizacion",
+      "datos"
+    ],
+    "themeIds": [
+      "control-riesgo",
+      "priorizacion",
+      "remediacion",
+      "control-acceso",
+      "fuentes-contraste",
+      "alertas-silencios",
+      "hw-resiliencia"
+    ],
+    "reason": "Adaptación AlaWise para reflexionar sobre la proporcionalidad de la intervención, la cautela y el límite de lo que sabemos. Lectura filosófica, no protocolo técnico ni prueba del ejercicio.",
+    "question": "¿Cuándo conviene intervenir y cuándo es más responsable observar, documentar y esperar a contar con evidencia suficiente?",
+    "url": "https://www.alawise.es/the-way-of-the-wise/",
+    "rightsStatus": "author_authorized_reference_only",
+    "language": "en",
+    "provenance": {
+      "author": "Henri W. Sirkia · adaptación editorial de Laozi (texto antiguo)",
+      "edition": "AlaWise, inglés y texto chino de referencia",
+      "licenseLabel": "Recomendación por enlace autorizada por el autor; no se declara licencia CC de la adaptación. No se redistribuye texto.",
+      "sourceUrl": "https://www.alawise.es/the-way-of-the-wise/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "manifestBlob": "654c75e10a00775a41252b1dbba542e7054285f7",
+      "bookBlob": "6b9b426e0c5a32b39b34913143cda97275378a6e",
+      "bookPath": "public/books/the-way-of-the-wise.json",
+      "verification": "Autoría editorial y uso de las adaptaciones propios confirmados por Henri el 31/12/2026. Texto de referencia chino descrito por el autor como edición oficial china, consultada vía Wikipedia; URL institucional exacta sin cotejar. No atribuye aval institucional."
+    }
+  },
+  {
+    "id": "codigo-de-hammurabi",
+    "title": "Código de Hammurabi",
+    "disciplineIds": [
+      "datos",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "registro-cambios",
+      "control-riesgo"
+    ],
+    "reason": "El registro histórico de normas permite discutir responsabilidad, documentación y diferencia entre una regla y una prueba.",
+    "question": "¿Qué separa una norma escrita de la evidencia de que fue aplicada correctamente?",
+    "url": "https://www.alawise.es/codigo-de-hammurabi/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Rey Hammurabi de Babilonia",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/codigo-de-hammurabi/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/codigo-de-hammurabi.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "divina-comedia",
+    "title": "Divina Comedia",
+    "disciplineIds": [
+      "analisis_riesgos",
+      "datos"
+    ],
+    "themeIds": [
+      "continuidad-prueba",
+      "priorizacion",
+      "registro-cambios"
+    ],
+    "reason": "El viaje alegórico permite reflexionar sobre etapas, consecuencias y límites de las decisiones.",
+    "question": "¿Qué decisiones anteriores condicionan los caminos disponibles sin garantizar su desenlace?",
+    "url": "https://www.alawise.es/divina-comedia/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Dante Alighieri",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/divina-comedia/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/divina-comedia.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "divina-commedia",
+    "title": "Divina Commedia",
+    "disciplineIds": [
+      "datos",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "continuidad-prueba",
+      "registro-cambios"
+    ],
+    "reason": "Comparar el original italiano y otras ediciones permite estudiar procedencia, matices de interpretación y trazabilidad.",
+    "question": "¿Qué debe conservarse al pasar de un texto original a una interpretación?",
+    "url": "https://www.alawise.es/divina-comedia/divina-commedia/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "it",
+    "provenance": {
+      "author": "Dante Alighieri",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/divina-comedia/divina-commedia/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/divina-commedia.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "don-quijote-de-la-mancha",
+    "title": "Don Quijote de la Mancha",
+    "disciplineIds": [
+      "datos",
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "integridad-copia",
+      "anomalias-eventos"
+    ],
+    "reason": "Contrasta percepción, hipótesis y comprobación; la literatura no demuestra un hecho técnico.",
+    "question": "¿Cómo comprobarías una hipótesis atractiva antes de darla por verdadera?",
+    "url": "https://www.alawise.es/don-quijote-de-la-mancha/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Miguel de Cervantes",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/don-quijote-de-la-mancha/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/don-quijote-de-la-mancha.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "el-arte-de-la-guerra",
+    "title": "El Arte de la Guerra",
+    "disciplineIds": [
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "control-riesgo",
+      "priorizacion",
+      "dependencia-critica"
+    ],
+    "reason": "Lectura histórica para discutir prevención, conocimiento del contexto y costes de las decisiones, no tácticas de ataque.",
+    "question": "¿Qué información y alternativas pacíficas permiten reducir un riesgo antes de actuar?",
+    "url": "https://www.alawise.es/el-arte-de-la-guerra/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Sun Tzu",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/el-arte-de-la-guerra/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/el-arte-de-la-guerra.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "el-principe",
+    "title": "El Príncipe",
+    "disciplineIds": [
+      "analisis_riesgos",
+      "sistemas"
+    ],
+    "themeIds": [
+      "control-riesgo",
+      "impacto",
+      "control-acceso"
+    ],
+    "reason": "Analizar incentivos, responsabilidad institucional y consecuencias sin convertir el texto histórico en receta política.",
+    "question": "¿Qué controles hacen revisable una decisión que afecta a otras personas?",
+    "url": "https://www.alawise.es/el-principe/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Nicolás Maquiavelo",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/el-principe/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/el-principe.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "el-profeta",
+    "title": "El Profeta",
+    "disciplineIds": [
+      "analisis_riesgos",
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "control-riesgo",
+      "impacto",
+      "observabilidad-panel"
+    ],
+    "reason": "Reflexión literaria sobre libertad, vínculos y responsabilidades; ayuda a situar el criterio humano junto al técnico.",
+    "question": "¿Cómo equilibrar autonomía y cuidado cuando una decisión afecta al equipo?",
+    "url": "https://www.alawise.es/el-profeta/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Kahlil Gibran",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/el-profeta/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/el-profeta.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "ezequiel",
+    "title": "Ezequiel",
+    "disciplineIds": [
+      "datos",
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "registro-cambios",
+      "alertas-silencios"
+    ],
+    "reason": "Reflexión sobre testimonio, lenguaje simbólico e interpretación; distinguir el relato de la prueba.",
+    "question": "¿Qué criterio permite reconocer una metáfora sin convertirla en un dato observado?",
+    "url": "https://www.alawise.es/ezequiel/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Libro de Ezequiel",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/ezequiel/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/ezequiel.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "if-si",
+    "title": "If – Si",
+    "disciplineIds": [
+      "analisis_riesgos",
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "priorizacion",
+      "continuidad-prueba",
+      "metricas-umbral"
+    ],
+    "reason": "Disciplina ante presión e incertidumbre, sin valorar el carácter o la personalidad del estudiante.",
+    "question": "¿Cómo sostener un criterio revisable ante una situación que genera presión?",
+    "url": "https://www.alawise.es/if-si/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Rudyard Kipling",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/if-si/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/if-si.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "kempis",
+    "title": "Imitación de Cristo",
+    "disciplineIds": [
+      "analisis_riesgos",
+      "datos"
+    ],
+    "themeIds": [
+      "control-riesgo",
+      "remediacion",
+      "registro-cambios"
+    ],
+    "reason": "Introspección, humildad y revisión de decisiones como analogía formativa, no obligación religiosa.",
+    "question": "¿Qué harías para reconocer y corregir un error sin ocultarlo?",
+    "url": "https://www.alawise.es/kempis/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "es",
+    "provenance": {
+      "author": "Tomás de Kempis",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/kempis/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/kempis.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "kalevalan-runot",
+    "title": "Kalevalan runot",
+    "disciplineIds": [
+      "sistemas"
+    ],
+    "themeIds": [
+      "dependencia-nodo",
+      "capacidad-sistema",
+      "hw-arquitectura"
+    ],
+    "reason": "La artesanía y la cooperación de una tradición épica sirven para pensar en ensamblajes y dependencias; no prueban especificaciones.",
+    "question": "¿Cómo comprobarías que cada componente cumple su papel en un conjunto?",
+    "url": "https://www.alawise.es/kalevalan-runot/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "en",
+    "provenance": {
+      "author": "Elias Lönnrot",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/kalevalan-runot/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/kalevalan-runot.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "les-fleurs-du-mal",
+    "title": "Les Fleurs du Mal",
+    "disciplineIds": [
+      "monitorizacion",
+      "datos"
+    ],
+    "themeIds": [
+      "anomalias-eventos",
+      "observabilidad-panel",
+      "fuentes-contraste"
+    ],
+    "reason": "La atención literaria al detalle y al contraste ayuda a distinguir observación y asociación subjetiva.",
+    "question": "¿Qué observación independiente ayudaría a separar una señal de una impresión?",
+    "url": "https://www.alawise.es/les-fleurs-du-mal/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "fr",
+    "provenance": {
+      "author": "Charles Baudelaire",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/les-fleurs-du-mal/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/les-fleurs-du-mal.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "midsummer-nights-dream",
+    "title": "Midsummer Night’s Dream",
+    "disciplineIds": [
+      "datos",
+      "monitorizacion"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "alertas-silencios",
+      "anomalias-eventos"
+    ],
+    "reason": "Malentendidos y perspectivas incompatibles como analogía de testimonios independientes.",
+    "question": "¿Qué prueba permitiría distinguir dos relatos que parecen incompatibles?",
+    "url": "https://www.alawise.es/midsummer-nights-dream/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "en",
+    "provenance": {
+      "author": "William Shakespeare",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/midsummer-nights-dream/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/midsummer-nights-dream.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "nostredame",
+    "title": "Nostredame",
+    "disciplineIds": [
+      "monitorizacion",
+      "datos"
+    ],
+    "themeIds": [
+      "anomalias-eventos",
+      "metricas-umbral",
+      "fuentes-contraste"
+    ],
+    "reason": "Lectura crítica de lenguaje ambiguo e interpretaciones retrospectivas, sin tratar predicciones como evidencia.",
+    "question": "¿Qué criterio de refutación definirías antes de interpretar una señal ambigua?",
+    "url": "https://www.alawise.es/nostredame/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "fr",
+    "provenance": {
+      "author": "Michel de Nostredame",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/nostredame/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/nostredame.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "on-the-art-of-war",
+    "title": "On «The Art Of War»",
+    "disciplineIds": [
+      "sistemas",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "dependencia-nodo",
+      "control-riesgo",
+      "continuidad-prueba"
+    ],
+    "reason": "Contexto histórico de coordinación y responsabilidad, aplicado únicamente a planificación defensiva, cooperativa y verificable.",
+    "question": "¿Qué requisitos de coordinación y comprobación debe cumplir un plan compartido?",
+    "url": "https://www.alawise.es/on-the-art-of-war/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "en",
+    "provenance": {
+      "author": "Nicolás Maquiavelo",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/on-the-art-of-war/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/on-the-art-of-war.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "rig-vedas",
+    "title": "Rig Vedas",
+    "disciplineIds": [
+      "datos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "registro-cambios",
+      "hw-retencion"
+    ],
+    "reason": "Tradición de transmisión textual: distinguir origen, versiones, conservación e interpretación cultural.",
+    "question": "¿Cómo documentarías la transmisión de un texto en distintas versiones?",
+    "url": "https://www.alawise.es/rig-vedas/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "en",
+    "provenance": {
+      "author": "Tradición Védica",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/rig-vedas/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/rig-vedas.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "the-light-of-asia",
+    "title": "The Light of Asia",
+    "disciplineIds": [
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "priorizacion",
+      "impacto",
+      "remediacion"
+    ],
+    "reason": "Lectura sobre atención al sufrimiento y responsabilidad de las decisiones, sin imponer creencias.",
+    "question": "¿Cómo valorar el impacto humano de una decisión técnica y corregirla cuando sea necesario?",
+    "url": "https://www.alawise.es/the-light-of-asia/",
+    "rightsStatus": "verified_public_domain",
+    "language": "en",
+    "provenance": {
+      "author": "Sir Edwin Arnold",
+      "edition": "Original inglés de Edwin Arnold (1879), cotejado íntegramente con Project Gutenberg #8920; tres erratas de transcripción identificadas",
+      "licenseLabel": "Dominio público del original (Edwin Arnold, fallecido en 1904)",
+      "sourceUrl": "https://www.alawise.es/the-light-of-asia/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/the-light-of-asia.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "de-imitatione-christi",
+    "title": "De imitatione Christi",
+    "disciplineIds": [
+      "datos",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "fuentes-contraste",
+      "registro-cambios",
+      "remediacion"
+    ],
+    "reason": "Comparación del original latino con las ediciones leídas y análisis de la responsabilidad individual.",
+    "question": "¿Qué diferencias entre original e interpretación conviene documentar antes de concluir?",
+    "url": "https://www.alawise.es/kempis/de-imitatione-christi/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "la",
+    "provenance": {
+      "author": "Thomas a Kempis",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/kempis/de-imitatione-christi/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/de-imitatione-christi.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "dellarte-della-guerra",
+    "title": "Dell’arte della guerra",
+    "disciplineIds": [
+      "sistemas",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "dependencia-nodo",
+      "continuidad-prueba",
+      "control-riesgo"
+    ],
+    "reason": "Texto histórico para estudiar organización y responsabilidad mediante una analogía de trabajo cooperativo, no para reproducir tácticas.",
+    "question": "¿Qué dependencias y criterios de revisión necesita una organización para funcionar con seguridad?",
+    "url": "https://www.alawise.es/on-the-art-of-war/dellarte-della-guerra/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "it",
+    "provenance": {
+      "author": "Niccolò Machiavelli",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/on-the-art-of-war/dellarte-della-guerra/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/dellarte-della-guerra.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  },
+  {
+    "id": "the-book-of-changes",
+    "title": "The Book of Changes",
+    "disciplineIds": [
+      "monitorizacion",
+      "analisis_riesgos"
+    ],
+    "themeIds": [
+      "metricas-umbral",
+      "anomalias-eventos",
+      "priorizacion"
+    ],
+    "reason": "Tradición simbólica del cambio como ocasión de reflexión, sin tomar adivinación como dato ni pronóstico técnico.",
+    "question": "¿Qué hechos permitirían reconocer un cambio y evaluar su impacto sin forzar una interpretación?",
+    "url": "https://www.alawise.es/how-to-win-games-and-influence-destiny/the-book-of-changes/",
+    "rightsStatus": "classic_approved_reference_only",
+    "language": "en",
+    "provenance": {
+      "author": "I Ching (Tradición Clásica)",
+      "edition": "Archivo AlaWise · obra clásica aprobada; referencia bibliográfica",
+      "licenseLabel": "Consulta local aprobada por el editor; no se redistribuye el texto de esta edición",
+      "sourceUrl": "https://www.alawise.es/how-to-win-games-and-influence-destiny/the-book-of-changes/",
+      "repository": "1wise/Alawise.es",
+      "commit": "357730759f04920f33bb6f4cf33c863cf81ed4e1",
+      "bookPath": "public/books/the-book-of-changes.json",
+      "verification": "Catálogo AlaWise de clásicos aprobado por el editor; metadatos y analogías, no pasajes."
+    }
+  }
+]

@@ -1,3 +1,4 @@
+import {AlaWiseClassicsPanel} from './AlaWiseClassicsPanel';
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -602,6 +603,7 @@ export function DownloadAndGuideView({
         </div>
 
         {/* Part D: Dual-RAG Guidelines, SPDX Legal Gate & Interactive Explorer */}
+        <AlaWiseClassicsPanel dark/>
         <DualRagEducationalSection />
       </section>
       {/* Beta Testing Hub & 4 Angelito Phases */}
